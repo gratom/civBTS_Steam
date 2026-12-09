@@ -11,11 +11,17 @@ import CvAutoSpecialistManager
 import CvAutoGrowthManager
 import CvAutoScienceManager
 import time
+import re
 
 # globals
 gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
+
+# Matches the engine's own "K% <color=r,g,b,a>Adjective</color>" culture-percent lines
+# in the vanilla plot help text (CvGameTextMgr::setPlotHelp), so our own culture-contest
+# block (see updateHelpStrings) can replace them instead of duplicating them.
+reCulturePercentLine = re.compile(u"\\d+% <color=\\d+,\\d+,\\d+,\\d+>.*?</color>\\n?")
 
 fixNetworkPlayerName = CvNetworkNameFix.fixNetworkPlayerName
 
@@ -3203,6 +3209,9 @@ class CvMainInterface:
 								szWinnerColor = u"<color=%d,%d,%d>" %(pChallengerObj.getPlayerTextColorR(), pChallengerObj.getPlayerTextColorG(), pChallengerObj.getPlayerTextColorB())
 								szContestBlock += u"\n" + szWinnerColor + u"-> " + pChallengerObj.getCivilizationAdjective(0) + u": " + unicode(iTurnsToFlip) + u" " + szTurnShort + u"</color>"
 
+							# Strip the engine's own "K% Adjective" culture-percent lines (CvGameTextMgr::setPlotHelp) -
+							# our block above replaces them with the same info plus rate/turn and the forecast.
+							szHelpString = reCulturePercentLine.sub(u"", szHelpString)
 							szHelpString = szHelpString + u"\n" + szContestBlock
 					except:
 						pass
