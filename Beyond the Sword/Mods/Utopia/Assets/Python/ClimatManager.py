@@ -279,11 +279,11 @@ def _pickRandomLandPlot(mapObj):
     iIndex = _landPlotIndices[gc.getGame().getSorenRandNum(len(_landPlotIndices), "Climate: pick random land plot")]
     return mapObj.plotByIndex(iIndex)
 
-def processClimateShift():
-    mapObj = CyMap()
-    if len(_landPlotIndices) == 0:
-        return
-
+def evaluateClimatePlot(plot):
+    # "Оракул" климата: оценивает текущие шансы клетки без RNG и без мутаций.
+    # Это ровно та же логика, что раньше была зашита в processClimateShift() -
+    # единственное место, где считаются эти шансы, чтобы подсказка на клетке и
+    # сам автомат climate shift никогда не могли разойтись в цифрах.
     iForest = gc.getInfoTypeForString("FEATURE_FOREST")
     iJungle = gc.getInfoTypeForString("FEATURE_JUNGLE")
     iFloodPlains = gc.getInfoTypeForString("FEATURE_FLOOD_PLAINS")
@@ -297,6 +297,122 @@ def processClimateShift():
     listNeverGreenImprovements = [gc.getInfoTypeForString(szType) for szType in CLIMATE_NEVER_GREEN_IMPROVEMENTS]
     listForestGrowthAllowedImprovements = [gc.getInfoTypeForString(szType) for szType in CLIMATE_FOREST_GROWTH_ALLOWED_IMPROVEMENTS]
 
+    result = {
+        'eligible': True,
+        'waterSources': 0,
+        'desert': {'possible': False, 'targetTerrain': -1, 'chancePercent': 0},
+        'green': {'possible': False, 'targetTerrain': -1, 'chancePercent': 0},
+        'forestSpread': {'possible': False, 'chancePercent': 0, 'featureType': iForest},
+        'jungleSpread': {'possible': False, 'chancePercent': 0, 'featureType': iJungle},
+    }
+
+    feature = plot.getFeatureType()
+
+    # Пойму и полноценный город (не городок-улучшение) климат не трогает вообще
+    if feature == iFloodPlains or plot.isCity():
+        result['eligible'] = False
+        return result
+
+    terrain = plot.getTerrainType()
+    iOwnTier = _aridityTier(terrain, iPlains, iDesert, iTundra, iSnow)
+    bHasVegetation = (feature == iForest or feature == iJungle)
+    bBlockedFromGreening = plot.getImprovementType() in listNeverGreenImprovements
+
+    (iLandNeighbors, iWaterSources, iMaxNeighborTier,
+     iMatchingForestNeighbors, iMatchingJungleNeighbors) = _scanNeighbors(
+        plot, terrain, iOwnTier, iForest, iJungle, iForestPreserve, iPlains, iDesert, iTundra, iSnow)
+
+    result['waterSources'] = iWaterSources
+
+    # Лес/джунгли на клетке - защита от опустынивания (но не от озеленения).
+    # Остров (< CLIMATE_MIN_LAND_NEIGHBORS соседей-суши) - та же защита.
+    bCanDesertify = (not bHasVegetation) and (iLandNeighbors >= CLIMATE_MIN_LAND_NEIGHBORS)
+    bCanGreen = not bBlockedFromGreening
+
+    if bCanDesertify and iWaterSources == 0:
+        # Источников воды рядом нет вообще - клетка сохнет/мёрзнет на шаг,
+        # но не дальше уровня самого "сухого" соседа рядом (без скачков в никуда).
+        iTargetTerrain = -1
+        iTargetTier = -1
+        if terrain == iGrass:
+            iTargetTerrain = iPlains
+            iTargetTier = 1
+        elif terrain == iPlains:
+            if abs(plot.getLatitude()) < CLIMATE_DESERT_LATITUDE:
+                iTargetTerrain = iDesert
+            else:
+                iTargetTerrain = iTundra
+            iTargetTier = 2
+        elif terrain == iTundra:
+            iTargetTerrain = iSnow
+            iTargetTier = 3
+
+        if iTargetTerrain != -1 and iMaxNeighborTier >= iTargetTier:
+            result['desert']['possible'] = True
+            result['desert']['targetTerrain'] = iTargetTerrain
+            result['desert']['chancePercent'] = CLIMATE_DESERT_CHANCE_PERCENT
+
+    elif bCanGreen and iWaterSources >= CLIMATE_GREEN_WATER_THRESHOLD:
+        # Источников воды рядом достаточно - клетка зеленеет на шаг.
+        # Шанс растёт с количеством источников (каждый добавляет свой %).
+        iTargetTerrain = -1
+        if terrain == iDesert:
+            iTargetTerrain = iPlains
+        elif terrain == iPlains:
+            iTargetTerrain = iGrass
+        elif terrain == iSnow:
+            iTargetTerrain = iTundra
+        elif terrain == iTundra:
+            iTargetTerrain = iPlains
+
+        if iTargetTerrain != -1:
+            result['green']['possible'] = True
+            result['green']['targetTerrain'] = iTargetTerrain
+            result['green']['chancePercent'] = iWaterSources * CLIMATE_GREEN_CHANCE_PER_SOURCE_PERCENT
+
+    # Распространение растительности - только на клетку без feature. Под
+    # большинством построек лес/джунгли не растут - только на тех, что в белом
+    # списке (или если улучшения нет вовсе). Почва при этом всё равно может
+    # зеленеть/опустыниваться - это не зависит от этой проверки.
+    if feature == FeatureTypes.NO_FEATURE:
+        iImprovement = plot.getImprovementType()
+        if iImprovement == -1 or iImprovement in listForestGrowthAllowedImprovements:
+            if iMatchingForestNeighbors > 0:
+                result['forestSpread']['possible'] = True
+                result['forestSpread']['chancePercent'] = CLIMATE_FOREST_SPREAD_CHANCE_PERCENT * iMatchingForestNeighbors
+            if iMatchingJungleNeighbors > 0:
+                result['jungleSpread']['possible'] = True
+                result['jungleSpread']['chancePercent'] = CLIMATE_JUNGLE_SPREAD_CHANCE_PERCENT * iMatchingJungleNeighbors
+
+    return result
+
+def estimateTurnsRange(iChancePercent):
+    # Мат. ожидание числа ходов до срабатывания с вероятностью iChancePercent ЗА
+    # ПРОВЕРКУ - клетка не проверяется каждый ход, только если попадёт в выборку
+    # из CLIMATE_TILES_PER_TURN_MIN..MAX случайных клеток суши за ход. Возвращает
+    # (оптимистичный, пессимистичный) диапазон ходов по границам этой выборки,
+    # либо (None, None), если шанс нулевой или кэш суши ещё не построен.
+    iLandCount = len(_landPlotIndices)
+    if iChancePercent <= 0 or iLandCount == 0:
+        return (None, None)
+
+    fPerCheckChance = iChancePercent / 100.0
+    fOptimisticHitChance = (float(CLIMATE_TILES_PER_TURN_MAX) / iLandCount) * fPerCheckChance
+    fPessimisticHitChance = (float(CLIMATE_TILES_PER_TURN_MIN) / iLandCount) * fPerCheckChance
+
+    iMinTurns = None
+    if fOptimisticHitChance > 0:
+        iMinTurns = int(round(1.0 / fOptimisticHitChance))
+    iMaxTurns = None
+    if fPessimisticHitChance > 0:
+        iMaxTurns = int(round(1.0 / fPessimisticHitChance))
+    return (iMinTurns, iMaxTurns)
+
+def processClimateShift():
+    mapObj = CyMap()
+    if len(_landPlotIndices) == 0:
+        return
+
     iRange = CLIMATE_TILES_PER_TURN_MAX - CLIMATE_TILES_PER_TURN_MIN
     iTilesThisTurn = CLIMATE_TILES_PER_TURN_MIN + gc.getGame().getSorenRandNum(iRange + 1, "Climate: tiles to check this turn")
 
@@ -305,98 +421,30 @@ def processClimateShift():
         if plot is None:
             continue
 
-        feature = plot.getFeatureType()
-
-        # Пойму и полноценный город (не городок-улучшение) климат не трогает вообще
-        if feature == iFloodPlains or plot.isCity():
+        info = evaluateClimatePlot(plot)
+        if not info['eligible']:
             continue
 
-        terrain = plot.getTerrainType()
-        iOwnTier = _aridityTier(terrain, iPlains, iDesert, iTundra, iSnow)
-        bHasVegetation = (feature == iForest or feature == iJungle)
-        bBlockedFromGreening = plot.getImprovementType() in listNeverGreenImprovements
-
-        (iLandNeighbors, iWaterSources, iMaxNeighborTier,
-         iMatchingForestNeighbors, iMatchingJungleNeighbors) = _scanNeighbors(
-            plot, terrain, iOwnTier, iForest, iJungle, iForestPreserve, iPlains, iDesert, iTundra, iSnow)
-
-        # Лес/джунгли на клетке - защита от опустынивания (но не от озеленения).
-        # Остров (< CLIMATE_MIN_LAND_NEIGHBORS соседей-суши) - та же защита.
-        bCanDesertify = (not bHasVegetation) and (iLandNeighbors >= CLIMATE_MIN_LAND_NEIGHBORS)
-        bCanGreen = not bBlockedFromGreening
-
         iNewTerrain = -1
-
-        if bCanDesertify and iWaterSources == 0:
-            # Источников воды рядом нет вообще - клетка сохнет/мёрзнет на шаг,
-            # но не дальше уровня самого "сухого" соседа рядом (без скачков в никуда).
-            iTargetTerrain = -1
-            iTargetTier = -1
-            if terrain == iGrass:
-                iTargetTerrain = iPlains
-                iTargetTier = 1
-            elif terrain == iPlains:
-                if abs(plot.getLatitude()) < CLIMATE_DESERT_LATITUDE:
-                    iTargetTerrain = iDesert
-                else:
-                    iTargetTerrain = iTundra
-                iTargetTier = 2
-            elif terrain == iTundra:
-                iTargetTerrain = iSnow
-                iTargetTier = 3
-
-            if iTargetTerrain != -1 and iMaxNeighborTier >= iTargetTier:
-                if gc.getGame().getSorenRandNum(100, "Climate: desertify roll") < CLIMATE_DESERT_CHANCE_PERCENT:
-                    iNewTerrain = iTargetTerrain
-
-        elif bCanGreen and iWaterSources >= CLIMATE_GREEN_WATER_THRESHOLD:
-            # Источников воды рядом достаточно - клетка зеленеет на шаг.
-            # Шанс растёт с количеством источников (каждый добавляет свой %).
-            iTargetTerrain = -1
-            if terrain == iDesert:
-                iTargetTerrain = iPlains
-            elif terrain == iPlains:
-                iTargetTerrain = iGrass
-            elif terrain == iSnow:
-                iTargetTerrain = iTundra
-            elif terrain == iTundra:
-                iTargetTerrain = iPlains
-
-            if iTargetTerrain != -1:
-                iChance = iWaterSources * CLIMATE_GREEN_CHANCE_PER_SOURCE_PERCENT
-                if gc.getGame().getSorenRandNum(100, "Climate: green roll") < iChance:
-                    iNewTerrain = iTargetTerrain
+        if info['desert']['possible']:
+            if gc.getGame().getSorenRandNum(100, "Climate: desertify roll") < info['desert']['chancePercent']:
+                iNewTerrain = info['desert']['targetTerrain']
+        elif info['green']['possible']:
+            if gc.getGame().getSorenRandNum(100, "Climate: green roll") < info['green']['chancePercent']:
+                iNewTerrain = info['green']['targetTerrain']
 
         if iNewTerrain != -1:
             plot.setTerrainType(iNewTerrain, True, True) # True аргументы обновляют графику и карту
             continue  # смена террейна - растительность на эту клетку в этот проход не распространяем
 
-        # Распространение растительности - только на клетку без feature (пойма/
-        # город уже отфильтрованы выше, лес/джунгли сюда просто не доходят, т.к.
-        # terrain-переход выше уже случился бы раньше через continue).
-        if feature != FeatureTypes.NO_FEATURE:
-            continue
-
-        # Под большинством построек лес/джунгли не растут - только на тех, что в
-        # белом списке (или если улучшения нет вовсе). Почва при этом всё равно
-        # может зеленеть/опустыниваться - это проверено выше и не зависит от этого.
-        iImprovement = plot.getImprovementType()
-        if iImprovement != -1 and iImprovement not in listForestGrowthAllowedImprovements:
-            continue
-
-        # Лес/джунгли могут "перепрыгнуть" на соседнюю клетку того же террейна ИЛИ
-        # террейна суше/холоднее нашего (переселяются на почву не хуже своей).
-        # Шанс = базовый % * количество таких соседей, лес и джунгли - отдельно.
-        if iMatchingForestNeighbors > 0:
-            iForestChance = CLIMATE_FOREST_SPREAD_CHANCE_PERCENT * iMatchingForestNeighbors
-            if gc.getGame().getSorenRandNum(100, "Climate: forest spread roll") < iForestChance:
-                plot.setFeatureType(iForest, -1)
+        if info['forestSpread']['possible']:
+            if gc.getGame().getSorenRandNum(100, "Climate: forest spread roll") < info['forestSpread']['chancePercent']:
+                plot.setFeatureType(info['forestSpread']['featureType'], -1)
                 continue
 
-        if iMatchingJungleNeighbors > 0:
-            iJungleChance = CLIMATE_JUNGLE_SPREAD_CHANCE_PERCENT * iMatchingJungleNeighbors
-            if gc.getGame().getSorenRandNum(100, "Climate: jungle spread roll") < iJungleChance:
-                plot.setFeatureType(iJungle, -1)
+        if info['jungleSpread']['possible']:
+            if gc.getGame().getSorenRandNum(100, "Climate: jungle spread roll") < info['jungleSpread']['chancePercent']:
+                plot.setFeatureType(info['jungleSpread']['featureType'], -1)
 
 def _isOceanSpotIsolated(plot, iRadius):
     # В этом радиусе не должно быть вообще никакой суши - новый остров должен

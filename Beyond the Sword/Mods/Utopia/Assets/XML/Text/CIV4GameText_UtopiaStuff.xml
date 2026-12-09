@@ -56,6 +56,69 @@
 		<English>Growth: locked</English>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_DRY</Tag>
+		<Russian>
+			<Text>&#216;&#224;&#237;&#241; &#226;&#251;&#241;&#238;&#245;&#237;&#243;&#242;&#252;/&#231;&#224;&#236;&#184;&#240;&#231;&#237;&#243;&#242;&#252; -&gt; %s1: %d2%%</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Chance to dry out/freeze -&gt; %s1: %d2%%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_GREEN</Tag>
+		<Russian>
+			<Text>&#216;&#224;&#237;&#241; &#231;&#224;&#231;&#229;&#235;&#229;&#237;&#229;&#242;&#252; -&gt; %s1: %d2%%</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Chance to green up -&gt; %s1: %d2%%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_STABLE</Tag>
+		<Russian>
+			<Text>&#202;&#235;&#232;&#236;&#224;&#242; &#241;&#242;&#224;&#225;&#232;&#235;&#229;&#237;: 0%</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Climate stable: 0%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_ETA_SINGLE</Tag>
+		<Russian>
+			<Text>~&#247;&#229;&#240;&#229;&#231; %d1 %s2</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>~in %d1 %s2</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_ETA_RANGE</Tag>
+		<Russian>
+			<Text>~&#247;&#229;&#240;&#229;&#231; %d1-%d2 %s3</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>~in %d1-%d2 %s3</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_GROWTH</Tag>
+		<Russian>
+			<Text>&#216;&#224;&#237;&#241; &#231;&#224;&#240;&#224;&#241;&#242;&#232; (%s1): %d2%%</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Chance to grow over (%s1): %d2%%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_UTOPIA_CLIMATE_GROWTH_NONE</Tag>
+		<Russian>
+			<Text>&#216;&#224;&#237;&#241; &#231;&#224;&#240;&#224;&#241;&#242;&#232;: 0%</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Chance to grow over: 0%</English>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_PROCESS_ESPIONAGE_STRATEGY</Tag>
 		<Russian>
 			<Text>&#207;&#229;&#240;&#229;&#226;&#238;&#228;&#232;&#242; &#247;&#224;&#241;&#242;&#252; &#239;&#240;&#238;&#232;&#231;&#226;&#238;&#228;&#241;&#242;&#226;&#224; &#227;&#238;&#240;&#238;&#228;&#224; &#226; &#238;&#247;&#234;&#232; &#248;&#239;&#232;&#238;&#237;&#224;&#230;&#224;.</Text>

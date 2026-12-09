@@ -12,6 +12,7 @@ import CvAutoGrowthManager
 import CvAutoScienceManager
 import time
 import re
+import ClimatManager
 
 # globals
 gc = CyGlobalContext()
@@ -3213,6 +3214,50 @@ class CvMainInterface:
 							# our block above replaces them with the same info plus rate/turn and the forecast.
 							szHelpString = reCulturePercentLine.sub(u"", szHelpString)
 							szHelpString = szHelpString + u"\n" + szContestBlock
+					except:
+						pass
+
+					# Climate forecast: chance to dry out/freeze or green up, and chance of
+					# forest/jungle spreading onto this tile - straight from ClimatManager's
+					# own oracle (evaluateClimatePlot), so the numbers can never drift from
+					# what processClimateShift() actually rolls.
+					try:
+						if (not pMouseOverPlot.isWater() and not pMouseOverPlot.isPeak()
+							and pMouseOverPlot.getFeatureType() != gc.getInfoTypeForString("FEATURE_OASIS")):
+							climateInfo = ClimatManager.evaluateClimatePlot(pMouseOverPlot)
+							if (climateInfo['eligible']):
+								if (climateInfo['desert']['possible']):
+									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_DRY", (gc.getTerrainInfo(climateInfo['desert']['targetTerrain']).getDescription(), climateInfo['desert']['chancePercent']))
+									(iMinTurns, iMaxTurns) = ClimatManager.estimateTurnsRange(climateInfo['desert']['chancePercent'])
+								elif (climateInfo['green']['possible']):
+									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_GREEN", (gc.getTerrainInfo(climateInfo['green']['targetTerrain']).getDescription(), climateInfo['green']['chancePercent']))
+									(iMinTurns, iMaxTurns) = ClimatManager.estimateTurnsRange(climateInfo['green']['chancePercent'])
+								else:
+									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_STABLE", ())
+									(iMinTurns, iMaxTurns) = (None, None)
+
+								szClimateBlock = szShiftLine
+								if (iMinTurns is not None):
+									if (iMinTurns == iMaxTurns):
+										szClimateBlock += u"\n" + localText.getText("TXT_KEY_UTOPIA_CLIMATE_ETA_SINGLE", (iMinTurns, szTurnShort))
+									else:
+										szClimateBlock += u"\n" + localText.getText("TXT_KEY_UTOPIA_CLIMATE_ETA_RANGE", (iMinTurns, iMaxTurns, szTurnShort))
+
+								aGrowthNames = []
+								iGrowthChance = 0
+								if (climateInfo['forestSpread']['possible']):
+									aGrowthNames.append(gc.getFeatureInfo(climateInfo['forestSpread']['featureType']).getDescription())
+									iGrowthChance = max(iGrowthChance, climateInfo['forestSpread']['chancePercent'])
+								if (climateInfo['jungleSpread']['possible']):
+									aGrowthNames.append(gc.getFeatureInfo(climateInfo['jungleSpread']['featureType']).getDescription())
+									iGrowthChance = max(iGrowthChance, climateInfo['jungleSpread']['chancePercent'])
+
+								if (len(aGrowthNames) > 0):
+									szClimateBlock += u"\n" + localText.getText("TXT_KEY_UTOPIA_CLIMATE_GROWTH", (u"/".join(aGrowthNames), iGrowthChance))
+								else:
+									szClimateBlock += u"\n" + localText.getText("TXT_KEY_UTOPIA_CLIMATE_GROWTH_NONE", ())
+
+								szHelpString = szHelpString + u"\n" + szClimateBlock
 					except:
 						pass
 			except:
