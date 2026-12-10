@@ -3227,10 +3227,14 @@ class CvMainInterface:
 							climateInfo = ClimatManager.evaluateClimatePlot(pMouseOverPlot)
 							if (climateInfo['eligible']):
 								if (climateInfo['desert']['possible']):
-									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_DRY", (gc.getTerrainInfo(climateInfo['desert']['targetTerrain']).getDescription(), climateInfo['desert']['chancePercent']))
+									iTargetTerrain = climateInfo['desert']['targetTerrain']
+									szTargetName = u"<img=%s size=16></img> %s" %(gc.getTerrainInfo(iTargetTerrain).getButton(), gc.getTerrainInfo(iTargetTerrain).getDescription())
+									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_DRY", (szTargetName, climateInfo['desert']['chancePercent']))
 									(iMinTurns, iMaxTurns) = ClimatManager.estimateTurnsRange(climateInfo['desert']['chancePercent'])
 								elif (climateInfo['green']['possible']):
-									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_GREEN", (gc.getTerrainInfo(climateInfo['green']['targetTerrain']).getDescription(), climateInfo['green']['chancePercent']))
+									iTargetTerrain = climateInfo['green']['targetTerrain']
+									szTargetName = u"<img=%s size=16></img> %s" %(gc.getTerrainInfo(iTargetTerrain).getButton(), gc.getTerrainInfo(iTargetTerrain).getDescription())
+									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_GREEN", (szTargetName, climateInfo['green']['chancePercent']))
 									(iMinTurns, iMaxTurns) = ClimatManager.estimateTurnsRange(climateInfo['green']['chancePercent'])
 								else:
 									szShiftLine = localText.getText("TXT_KEY_UTOPIA_CLIMATE_STABLE", ())
@@ -3246,10 +3250,12 @@ class CvMainInterface:
 								aGrowthNames = []
 								iGrowthChance = 0
 								if (climateInfo['forestSpread']['possible']):
-									aGrowthNames.append(gc.getFeatureInfo(climateInfo['forestSpread']['featureType']).getDescription())
+									iForestFeature = climateInfo['forestSpread']['featureType']
+									aGrowthNames.append(u"<img=%s size=16></img> %s" %(gc.getFeatureInfo(iForestFeature).getButton(), gc.getFeatureInfo(iForestFeature).getDescription()))
 									iGrowthChance = max(iGrowthChance, climateInfo['forestSpread']['chancePercent'])
 								if (climateInfo['jungleSpread']['possible']):
-									aGrowthNames.append(gc.getFeatureInfo(climateInfo['jungleSpread']['featureType']).getDescription())
+									iJungleFeature = climateInfo['jungleSpread']['featureType']
+									aGrowthNames.append(u"<img=%s size=16></img> %s" %(gc.getFeatureInfo(iJungleFeature).getButton(), gc.getFeatureInfo(iJungleFeature).getDescription()))
 									iGrowthChance = max(iGrowthChance, climateInfo['jungleSpread']['chancePercent'])
 
 								if (len(aGrowthNames) > 0):
