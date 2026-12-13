@@ -109,6 +109,10 @@ g_bShowEspionageInfo = True
 ESPIONAGE_TOGGLE_ICON_OFF = "Art/Interface/Buttons/TechTree/espionage.dds"
 ESPIONAGE_TOGGLE_ICON_ON = "Art/Interface/Buttons/TechTree/espionageEnabled.dds"
 
+g_bCleverArmyEnabled = False
+CLEVER_ARMY_TOGGLE_ICON_OFF = "Art/Interface/Buttons/TechTree/cleverArmyDisabled.dds"
+CLEVER_ARMY_TOGGLE_ICON_ON = "Art/Interface/Buttons/TechTree/cleverArmyEnabled.dds"
+
 MAX_SELECTED_TEXT = 5
 MAX_DISPLAYABLE_BUILDINGS = 15
 MAX_DISPLAYABLE_TRADE_ROUTES = 4
@@ -3095,10 +3099,68 @@ class CvMainInterface:
 			screen.setHelpTextString( "" )
 		else:
 			szHelpString = CvNetworkNameFix.fixEmbeddedPlayerNames(CyInterface().getHelpString())
+			szCleverArmyBlock = None
 
 			try:
 				pMouseOverPlot = CyInterface().getMouseOverPlot()
 				if (pMouseOverPlot and pMouseOverPlot.isActiveVisible(False)):
+
+					# Clever Army toggle: with 2+ fighting units on this plot, replace the
+					# whole tooltip with terrain/defense plus one block per nation present
+					# (total strength/count, then one line per unit type) instead of the
+					# usual per-unit engine text - see g_bCleverArmyEnabled (CleverArmyToggle).
+					if g_bCleverArmyEnabled:
+						try:
+							dGroups = {}
+							iFightingUnits = 0
+							for iUnitLoop in range(pMouseOverPlot.getNumUnits()):
+								pLoopUnit = pMouseOverPlot.getUnit(iUnitLoop)
+								if pLoopUnit.canFight():
+									iFightingUnits += 1
+									iOwner = pLoopUnit.getOwner()
+									eUnitType = pLoopUnit.getUnitType()
+									if iOwner not in dGroups:
+										dGroups[iOwner] = {}
+									dGroups[iOwner][eUnitType] = dGroups[iOwner].get(eUnitType, 0) + 1
+
+							if (iFightingUnits > 1):
+								cStrength = CyGame().getSymbolID(FontSymbols.STRENGTH_CHAR)
+								cDefense = CyGame().getSymbolID(FontSymbols.DEFENSE_CHAR)
+								iActiveTeam = gc.getGame().getActiveTeam()
+								iActivePlayer = gc.getGame().getActivePlayer()
+
+								szBlock = gc.getTerrainInfo(pMouseOverPlot.getTerrainType()).getDescription()
+								iDefenseMod = pMouseOverPlot.defenseModifier(iActiveTeam, False, False)
+								szBlock += u"\n%c +%d%%" %(cDefense, iDefenseMod)
+
+								def groupPower(iOwner):
+									iPower = 0
+									for (eType, iCount) in dGroups[iOwner].items():
+										iPower += gc.getUnitInfo(eType).getCombat() * iCount
+									return iPower
+
+								aOwners = dGroups.keys()
+								aOwners.sort(key=lambda o: (o != iActivePlayer, -groupPower(o)))
+
+								for iOwner in aOwners:
+									pOwnerObj = gc.getPlayer(iOwner)
+									iGroupPower = groupPower(iOwner)
+									iGroupCount = sum(dGroups[iOwner].values())
+									szColor = u"<color=%d,%d,%d>" %(pOwnerObj.getPlayerTextColorR(), pOwnerObj.getPlayerTextColorG(), pOwnerObj.getPlayerTextColorB())
+									szBlock += u"\n\n" + szColor + u"%c %d  (%d)</color>" %(cStrength, iGroupPower, iGroupCount)
+
+									aTypes = dGroups[iOwner].keys()
+									aTypes.sort(key=lambda e: -gc.getUnitInfo(e).getCombat())
+									for eUnitType in aTypes:
+										iCount = dGroups[iOwner][eUnitType]
+										iBaseStrength = gc.getUnitInfo(eUnitType).getCombat()
+										szUnitIcon = u"<img=%s size=16></img>" %(gc.getUnitInfo(eUnitType).getButton(),)
+										szBlock += u"\n" + gc.getUnitInfo(eUnitType).getDescription() + u" " + szUnitIcon + u" x%d (%d%c)" %(iCount, iBaseStrength, cStrength)
+
+								szCleverArmyBlock = szBlock
+						except:
+							pass
+
 					szTurnShort = localText.getText("TXT_KEY_UTOPIA_TURN_SHORT", ())
 					cCulture = gc.getCommerceInfo(CommerceTypes.COMMERCE_CULTURE).getChar()
 
@@ -3317,6 +3379,9 @@ class CvMainInterface:
 			except:
 				pass
 
+			if (szCleverArmyBlock is not None):
+				szHelpString = szCleverArmyBlock
+
 			screen.setHelpTextString( szHelpString )
 
 		return 0
@@ -3471,7 +3536,7 @@ class CvMainInterface:
 		if ( CyInterface().isCityScreenUp() ):
 			bVisible = False
 		
-		kMainButtons = ["UnitIcons", "Grid", "BareMap", "Yields", "ScoresVisible", "ResourceIcons", "EspionageInfoToggle"]
+		kMainButtons = ["UnitIcons", "Grid", "BareMap", "Yields", "ScoresVisible", "ResourceIcons", "EspionageInfoToggle", "CleverArmyToggle"]
 		kGlobeButtons = []
 		for i in range(kGLM.getNumLayers()):
 			szButtonID = "GlobeLayer" + str(i)
@@ -3581,7 +3646,14 @@ class CvMainInterface:
 			szEspionageIcon = ESPIONAGE_TOGGLE_ICON_OFF
 		screen.setImageButton( "EspionageInfoToggle", szEspionageIcon, 0, 0, 28, 28, WidgetTypes.WIDGET_GENERAL, 778, -1 )
 		screen.hide( "EspionageInfoToggle" )
-		
+
+		if g_bCleverArmyEnabled:
+			szCleverArmyIcon = CLEVER_ARMY_TOGGLE_ICON_ON
+		else:
+			szCleverArmyIcon = CLEVER_ARMY_TOGGLE_ICON_OFF
+		screen.setImageButton( "CleverArmyToggle", szCleverArmyIcon, 0, 0, 28, 28, WidgetTypes.WIDGET_GENERAL, 779, -1 )
+		screen.hide( "CleverArmyToggle" )
+
 		screen.addCheckBoxGFC( "GlobeToggle", "", "", -1, -1, 36, 36, WidgetTypes.WIDGET_ACTION, gc.getControlInfo(ControlTypes.CONTROL_GLOBELAYER).getActionInfoIndex(), -1, ButtonStyles.BUTTON_STYLE_LABEL )
 		screen.setStyle( "GlobeToggle", "Button_HUDZoom_Style" )
 		screen.setState( "GlobeToggle", False )
@@ -3613,6 +3685,19 @@ class CvMainInterface:
 			else:
 				szEspionageIcon = ESPIONAGE_TOGGLE_ICON_OFF
 			screen.setImageButton( "EspionageInfoToggle", szEspionageIcon, 0, 0, 28, 28, WidgetTypes.WIDGET_GENERAL, 778, -1 )
+			self.setMinimapButtonVisibility(True)
+			CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True)
+			return 1
+
+		if inputClass.getFunctionName() == "CleverArmyToggle" and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
+			global g_bCleverArmyEnabled
+			g_bCleverArmyEnabled = not g_bCleverArmyEnabled
+			screen = CyGInterfaceScreen( "MainInterface", CvScreenEnums.MAIN_INTERFACE )
+			if g_bCleverArmyEnabled:
+				szCleverArmyIcon = CLEVER_ARMY_TOGGLE_ICON_ON
+			else:
+				szCleverArmyIcon = CLEVER_ARMY_TOGGLE_ICON_OFF
+			screen.setImageButton( "CleverArmyToggle", szCleverArmyIcon, 0, 0, 28, 28, WidgetTypes.WIDGET_GENERAL, 779, -1 )
 			self.setMinimapButtonVisibility(True)
 			CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True)
 			return 1
