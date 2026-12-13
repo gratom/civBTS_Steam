@@ -634,4 +634,49 @@
 		</Russian>
 		<English>Discover whales</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_JUNGLE_DISCOVERY</Tag>
+		<Russian>
+			<Text>&#205;&#224;&#233;&#242;&#232;&#32;&#240;&#229;&#241;&#243;&#240;&#241;&#32;&#226;&#32;&#228;&#230;&#243;&#237;&#227;&#235;&#255;&#245;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Discover a jungle resource</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_WARM_FOREST_DISCOVERY</Tag>
+		<Russian>
+			<Text>&#205;&#224;&#233;&#242;&#232;&#32;&#240;&#229;&#241;&#243;&#240;&#241;&#32;&#226;&#32;&#242;&#184;&#239;&#235;&#238;&#236;&#32;&#235;&#229;&#241;&#243;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Discover a resource in a warm forest</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_WINTER_FOREST_DISCOVERY</Tag>
+		<Russian>
+			<Text>&#205;&#224;&#233;&#242;&#232;&#32;&#240;&#229;&#241;&#243;&#240;&#241;&#32;&#226;&#32;&#231;&#232;&#236;&#237;&#229;&#236;&#32;&#235;&#229;&#241;&#243;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Discover a resource in a winter forest</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_GROUP_WARM_FOREST</Tag>
+		<Russian>
+			<Text>&#203;&#229;&#241;&#32;&#40;&#242;&#184;&#239;&#235;&#251;&#233;&#41;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Forest (warm)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_GROUP_WINTER_FOREST</Tag>
+		<Russian>
+			<Text>&#203;&#229;&#241;&#32;&#40;&#231;&#232;&#236;&#237;&#232;&#233;&#41;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Forest (winter)</English>
+	</TEXT>
 </Civ4GameText>

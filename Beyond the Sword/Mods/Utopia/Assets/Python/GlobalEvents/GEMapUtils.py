@@ -27,7 +27,7 @@ def getWaterPlotIndices():
     return _waterPlotIndices
 
 # Кэш индексов клеток побережья (TERRAIN_COAST), кроме озёр - на них можно найти
-# рыбу/моллюсков/крабов (GESeaDiscovery). Есть ли уже ресурс - проверяется при броске.
+# рыбу/моллюсков/крабов (GEResourceDiscovery). Есть ли уже ресурс - проверяется при броске.
 _coastPlotIndices = []
 
 def initCoastCache():

@@ -25,17 +25,19 @@
 ## plots, the chance SOME plot hits resource j in a given turn is q = 1-(1-P_turn(j))^M, so
 ## the expected number of turns until the first hit anywhere is 1/q.
 ##
-## The extra water groups at the bottom (one per GESeaDiscovery.SEA_DISCOVERY_GROUPS entry:
-## coast - fish/clam/crab, sea - whales) cover sea resources found on worked water tiles by
-## GlobalEvents/GESeaDiscovery.py - same rolls, but without an improvement. A group whose
-## resources can no longer be found (whales obsolete for anyone) is not shown.
+## The extra groups at the bottom (one per GEResourceDiscovery.DISCOVERY_GROUPS entry:
+## coast - fish/clam/crab, sea - whales, jungle - banana/dye/ivory/sugar, warm forest -
+## wine/spices/silk, winter forest - deer/fur) cover resources
+## found on worked tiles WITHOUT an improvement by GlobalEvents/GEResourceDiscovery.py -
+## same rolls as improvements. A resource that can no longer be found (whales, ivory, fur
+## obsolete for anyone) is not listed; a group with nothing left is not shown.
 ## Which resources are possible differs per tile (latitude), so the numbers
 ## are computed per tile and summed: expected counts add up, and for "~N turns"
 ## q = 1 - PRODUCT over worked tiles (1 - P_turn(j) on that tile).
 from CvPythonExtensions import *
 import CvUtil
 import CvScreenEnums
-import GESeaDiscovery
+import GEResourceDiscovery
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -45,7 +47,7 @@ PANEL_NAME = "ResourceAdvisorScroll"
 
 TURN_HORIZONS = (1, 10, 100)
 
-# Row "improvement" id for a water group is ("SEA", terrainTypeString) - not a real
+# Row "improvement" id for a discovery group is ("SEA", groupDict) - not a real
 # improvement index; see drawImprovementRow.
 SEA_ROW_TAG = "SEA"
 
@@ -200,7 +202,7 @@ class CvResourceAdvisor:
 
 			rows.append((eImprovement, countsForImprovement, anyExpected, anyExpectedTurns, resourceRows))
 
-		for group in GESeaDiscovery.SEA_DISCOVERY_GROUPS:
+		for group in GEResourceDiscovery.DISCOVERY_GROUPS:
 			seaRow = self.computeSeaRow(group, ePlayer, iTeam)
 			if seaRow is not None:
 				rows.append(seaRow)
@@ -215,11 +217,11 @@ class CvResourceAdvisor:
 			return None
 		return 1.0 / q
 
-	# Water group (coast or sea) from GESeaDiscovery, computed tile by tile
+	# Discovery group (coast, sea, jungle) from GEResourceDiscovery, computed tile by tile
 	# because the set of possible resources depends on each tile's latitude. Only worked tiles
 	# roll, so only they add to the expectations; unworked ones still show which resources exist.
 	def computeSeaRow(self, group, ePlayer, iTeam):
-		(counts, listPlots) = GESeaDiscovery.getPlayerGroupStats(group, ePlayer)
+		(counts, listPlots) = GEResourceDiscovery.getPlayerGroupStats(group, ePlayer)
 		if counts["total"] == 0 or len(listPlots) == 0:
 			return None
 
@@ -243,13 +245,13 @@ class CvResourceAdvisor:
 				fAnyMiss *= (1.0 - pAny)
 
 		resourceRows = []
-		for eBonus in GESeaDiscovery.getBonusList(group):
+		for eBonus in GEResourceDiscovery.getBonusList(group):
 			if bonusExpected.has_key(eBonus):
 				resourceRows.append((eBonus, bonusExpected[eBonus], self.expectedTurnsFromMiss(bonusMiss[eBonus])))
 		if len(resourceRows) == 0:
 			return None
 
-		return ((SEA_ROW_TAG, group["terrain"]), counts, anyExpected, self.expectedTurnsFromMiss(fAnyMiss), resourceRows)
+		return ((SEA_ROW_TAG, group), counts, anyExpected, self.expectedTurnsFromMiss(fAnyMiss), resourceRows)
 
 	# Shown as a percentage - fValue is an expected COUNT (can exceed 1 when there are many
 	# eligible plots over a long horizon), so this can read above 100%, which is correct: it
@@ -327,13 +329,15 @@ class CvResourceAdvisor:
 	def drawImprovementRow(self, screen, iRow, eImprovement, countsForImprovement, anyExpected, anyExpectedTurns):
 		y = iRow * ROW_HEIGHT
 		if type(eImprovement) == type(()):
-			groupInfo = gc.getTerrainInfo(gc.getInfoTypeForString(eImprovement[1]))
+			groupInfo = GEResourceDiscovery.getDisplayInfo(eImprovement[1])
+			szGroupName = GEResourceDiscovery.getDisplayName(eImprovement[1])
 		else:
 			groupInfo = gc.getImprovementInfo(eImprovement)
+			szGroupName = groupInfo.getDescription()
 
 		screen.addDDSGFCAt( "ResourceAdvisorIcon" + str(iRow), PANEL_NAME, groupInfo.getButton(), X_ICON, y, ICON_SIZE, ICON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
 
-		szName = u"<font=2b>" + groupInfo.getDescription() + u"</font>"
+		szName = u"<font=2b>" + szGroupName + u"</font>"
 		screen.setTextAt( "ResourceAdvisorName" + str(iRow), PANEL_NAME, szName, CvUtil.FONT_LEFT_JUSTIFY, X_NAME, y + 4, -0.1, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.show( "ResourceAdvisorName" + str(iRow) )
 

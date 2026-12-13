@@ -36,7 +36,7 @@ import ModGameData
 import GEMapUtils
 import GEIsland
 import GERiver
-import GESeaDiscovery
+import GEResourceDiscovery
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -53,7 +53,7 @@ EVENTS = [
 # processTurn() - обязателен; getDebugActions() -> [(nameKey, функция -> (x, y) или None), ...]
 # - необязателен, пункты для меню тестирования.
 BACKGROUND_PROCESSES = [
-    GESeaDiscovery,
+    GEResourceDiscovery,
 ]
 
 # ID всплывающего меню тестирования - ключ в CvEventManager.Events
