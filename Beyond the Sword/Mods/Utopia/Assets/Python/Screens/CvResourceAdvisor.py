@@ -25,9 +25,11 @@
 ## plots, the chance SOME plot hits resource j in a given turn is q = 1-(1-P_turn(j))^M, so
 ## the expected number of turns until the first hit anywhere is 1/q.
 ##
-## The extra "Coast" group at the bottom covers sea resources (fish/clam/crab) found on
-## worked coast tiles by GlobalEvents/GESeaDiscovery.py - same rolls, but without an
-## improvement. Which resources are possible differs per tile (latitude), so the numbers
+## The extra water groups at the bottom (one per GESeaDiscovery.SEA_DISCOVERY_GROUPS entry:
+## coast - fish/clam/crab, sea - whales) cover sea resources found on worked water tiles by
+## GlobalEvents/GESeaDiscovery.py - same rolls, but without an improvement. A group whose
+## resources can no longer be found (whales obsolete for anyone) is not shown.
+## Which resources are possible differs per tile (latitude), so the numbers
 ## are computed per tile and summed: expected counts add up, and for "~N turns"
 ## q = 1 - PRODUCT over worked tiles (1 - P_turn(j) on that tile).
 from CvPythonExtensions import *
@@ -43,8 +45,9 @@ PANEL_NAME = "ResourceAdvisorScroll"
 
 TURN_HORIZONS = (1, 10, 100)
 
-# Row "improvement" id for the coast (sea resources) group - not a real improvement index
-SEA_ROW = -2
+# Row "improvement" id for a water group is ("SEA", terrainTypeString) - not a real
+# improvement index; see drawImprovementRow.
+SEA_ROW_TAG = "SEA"
 
 ROW_HEIGHT = 30
 ICON_SIZE = 26
@@ -197,9 +200,10 @@ class CvResourceAdvisor:
 
 			rows.append((eImprovement, countsForImprovement, anyExpected, anyExpectedTurns, resourceRows))
 
-		seaRow = self.computeSeaRow(ePlayer, iTeam)
-		if seaRow is not None:
-			rows.append(seaRow)
+		for group in GESeaDiscovery.SEA_DISCOVERY_GROUPS:
+			seaRow = self.computeSeaRow(group, ePlayer, iTeam)
+			if seaRow is not None:
+				rows.append(seaRow)
 
 		return rows
 
@@ -211,11 +215,11 @@ class CvResourceAdvisor:
 			return None
 		return 1.0 / q
 
-	# Coast group: fish/clam/crab on worked coast tiles (GESeaDiscovery), computed tile by tile
+	# Water group (coast or sea) from GESeaDiscovery, computed tile by tile
 	# because the set of possible resources depends on each tile's latitude. Only worked tiles
 	# roll, so only they add to the expectations; unworked ones still show which resources exist.
-	def computeSeaRow(self, ePlayer, iTeam):
-		(counts, listPlots) = GESeaDiscovery.getPlayerCoastStats(ePlayer)
+	def computeSeaRow(self, group, ePlayer, iTeam):
+		(counts, listPlots) = GESeaDiscovery.getPlayerGroupStats(group, ePlayer)
 		if counts["total"] == 0 or len(listPlots) == 0:
 			return None
 
@@ -239,13 +243,13 @@ class CvResourceAdvisor:
 				fAnyMiss *= (1.0 - pAny)
 
 		resourceRows = []
-		for eBonus in GESeaDiscovery.getBonusList():
+		for eBonus in GESeaDiscovery.getBonusList(group):
 			if bonusExpected.has_key(eBonus):
 				resourceRows.append((eBonus, bonusExpected[eBonus], self.expectedTurnsFromMiss(bonusMiss[eBonus])))
 		if len(resourceRows) == 0:
 			return None
 
-		return (SEA_ROW, counts, anyExpected, self.expectedTurnsFromMiss(fAnyMiss), resourceRows)
+		return ((SEA_ROW_TAG, group["terrain"]), counts, anyExpected, self.expectedTurnsFromMiss(fAnyMiss), resourceRows)
 
 	# Shown as a percentage - fValue is an expected COUNT (can exceed 1 when there are many
 	# eligible plots over a long horizon), so this can read above 100%, which is correct: it
@@ -322,8 +326,8 @@ class CvResourceAdvisor:
 
 	def drawImprovementRow(self, screen, iRow, eImprovement, countsForImprovement, anyExpected, anyExpectedTurns):
 		y = iRow * ROW_HEIGHT
-		if eImprovement == SEA_ROW:
-			groupInfo = gc.getTerrainInfo(gc.getInfoTypeForString("TERRAIN_COAST"))
+		if type(eImprovement) == type(()):
+			groupInfo = gc.getTerrainInfo(gc.getInfoTypeForString(eImprovement[1]))
 		else:
 			groupInfo = gc.getImprovementInfo(eImprovement)
 

@@ -625,4 +625,13 @@
 		</Russian>
 		<English>Discover a sea resource</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_WHALE_DISCOVERY</Tag>
+		<Russian>
+			<Text>&#205;&#224;&#233;&#242;&#232;&#32;&#234;&#232;&#242;&#224;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Discover whales</English>
+	</TEXT>
 </Civ4GameText>

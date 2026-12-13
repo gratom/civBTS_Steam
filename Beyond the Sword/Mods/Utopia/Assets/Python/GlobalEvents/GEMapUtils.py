@@ -43,6 +43,39 @@ def initCoastCache():
 def getCoastPlotIndices():
     return _coastPlotIndices
 
+# Кэш индексов клеток "моря" - вода дальше побережья (не TERRAIN_COAST), не озеро, и
+# террейн даёт хоть какой-то доход (служебные "водные" TERRAIN_PEAK/TERRAIN_HILL и
+# любая пустая вода с нулевым доходом сюда не попадают). Здесь ищут китов.
+_seaPlotIndices = []
+
+def _terrainHasYield(iTerrain):
+    terrainInfo = gc.getTerrainInfo(iTerrain)
+    for iYield in range(YieldTypes.NUM_YIELD_TYPES):
+        if terrainInfo.getYield(iYield) > 0:
+            return True
+    return False
+
+def initSeaCache():
+    global _seaPlotIndices
+    mapObj = CyMap()
+    iCoast = gc.getInfoTypeForString("TERRAIN_COAST")
+    dictHasYield = {}
+    _seaPlotIndices = []
+    for i in range(mapObj.numPlots()):
+        plot = mapObj.plotByIndex(i)
+        if not plot.isWater() or plot.isLake():
+            continue
+        iTerrain = plot.getTerrainType()
+        if iTerrain == iCoast or iTerrain == -1:
+            continue
+        if not dictHasYield.has_key(iTerrain):
+            dictHasYield[iTerrain] = _terrainHasYield(iTerrain)
+        if dictHasYield[iTerrain]:
+            _seaPlotIndices.append(i)
+
+def getSeaPlotIndices():
+    return _seaPlotIndices
+
 def getLandPlotIndices():
     # Суша без гор и оазисов - тот же кэш, что у климата
     return ClimatManager._landPlotIndices
@@ -52,6 +85,7 @@ def initCaches():
     ClimatManager.initLandPlotsCache()
     initWaterCache()
     initCoastCache()
+    initSeaCache()
 
 def onMapChanged():
     # После любого изменения рельефа/рек: пересобрать кэши и починить орошение ферм
