@@ -627,9 +627,51 @@ class CvExoticForeignAdvisor (CvForeignAdvisor.CvForeignAdvisor):
 		
 
 		
+	# For each bonus type, how many plots in ePlayer's territory have that resource revealed
+	# but not actually connected (no improvement there that makes it valid), while some
+	# improvement that WOULD connect it could be built there right now. Returns {eBonus: count}.
+	def countMissableBonuses(self, ePlayer):
+		eTeam = gc.getPlayer(ePlayer).getTeam()
+
+		# Static, game-rule data: which improvements can connect each bonus (XML's
+		# bBonusMakesValid) - independent of any plot, so computed once up front.
+		listImprovementsForBonus = []
+		for iBonus in range(gc.getNumBonusInfos()):
+			listCandidates = []
+			for iImprovement in range(gc.getNumImprovementInfos()):
+				if (gc.getImprovementInfo(iImprovement).isImprovementBonusMakesValid(iBonus)):
+					listCandidates.append(iImprovement)
+			listImprovementsForBonus.append(listCandidates)
+
+		dictMissed = {}
+		pMap = CyMap()
+		for i in range(pMap.numPlots()):
+			pPlot = pMap.plotByIndex(i)
+			if (pPlot.getOwner() != ePlayer):
+				continue
+			if (pPlot.isCity()):
+				continue  # the city itself always connects any resource under it
+
+			iBonus = pPlot.getBonusType(eTeam)
+			if (iBonus == -1):
+				continue  # no resource here, or not revealed to us yet
+
+			iImprovement = pPlot.getImprovementType()
+			if (iImprovement != -1 and gc.getImprovementInfo(iImprovement).isImprovementBonusMakesValid(iBonus)):
+				continue  # already connected
+
+			for iCandidate in listImprovementsForBonus[iBonus]:
+				if (pPlot.canHaveImprovement(iCandidate, eTeam, False)):
+					dictMissed[iBonus] = dictMissed.get(iBonus, 0) + 1
+					break
+
+		return dictMissed
+
 	def drawResourceDeals(self, bInitial):
 		screen = self.getScreen()
 		activePlayer = gc.getPlayer(self.iActiveLeader)
+
+		dictMissedBonuses = self.countMissableBonuses(self.iActiveLeader)
 
 		# Split every resource into three rows by what it innately provides:
 		# health resources, happiness resources, and everything else (strategic materials).
@@ -742,6 +784,16 @@ class CvExoticForeignAdvisor (CvForeignAdvisor.CvForeignAdvisor):
 				screen.setLabelAt( szAmountName, self.mainAvailablePanel, szAmountText, CvUtil.FONT_RIGHT_JUSTIFY
 					, x + ICON_SIZE - 2, y + ICON_SIZE - 16, -0.1
 					, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+				# Top-left corner: how many more of this resource could be had in our territory
+				# if an improvement were built on an already-revealed, currently unconnected deposit.
+				iMissed = dictMissedBonuses.get(iLoopBonus, 0)
+				if (iMissed > 0):
+					szMissedName = szNamePrefix + "Missed" + str(iGlobalIndex)
+					szMissedText = u"<font=1>" + localText.changeTextColor(u"+%d" % (iMissed), gc.getInfoTypeForString("COLOR_RED")) + u"</font>"
+					screen.setLabelAt( szMissedName, self.mainAvailablePanel, szMissedText, CvUtil.FONT_LEFT_JUSTIFY
+						, x + 1, y - 3, -0.1
+						, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
 				iGlobalIndex += 1
 
