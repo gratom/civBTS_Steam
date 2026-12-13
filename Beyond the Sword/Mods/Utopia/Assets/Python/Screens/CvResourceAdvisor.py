@@ -24,9 +24,16 @@
 ## The extra "~N turns" column is the mean of a geometric distribution: across M eligible
 ## plots, the chance SOME plot hits resource j in a given turn is q = 1-(1-P_turn(j))^M, so
 ## the expected number of turns until the first hit anywhere is 1/q.
+##
+## The extra "Coast" group at the bottom covers sea resources (fish/clam/crab) found on
+## worked coast tiles by GlobalEvents/GESeaDiscovery.py - same rolls, but without an
+## improvement. Which resources are possible differs per tile (latitude), so the numbers
+## are computed per tile and summed: expected counts add up, and for "~N turns"
+## q = 1 - PRODUCT over worked tiles (1 - P_turn(j) on that tile).
 from CvPythonExtensions import *
 import CvUtil
 import CvScreenEnums
+import GESeaDiscovery
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -35,6 +42,9 @@ SCREEN_NAME = "ResourceAdvisor"
 PANEL_NAME = "ResourceAdvisorScroll"
 
 TURN_HORIZONS = (1, 10, 100)
+
+# Row "improvement" id for the coast (sea resources) group - not a real improvement index
+SEA_ROW = -2
 
 ROW_HEIGHT = 30
 ICON_SIZE = 26
@@ -187,7 +197,55 @@ class CvResourceAdvisor:
 
 			rows.append((eImprovement, countsForImprovement, anyExpected, anyExpectedTurns, resourceRows))
 
+		seaRow = self.computeSeaRow(ePlayer, iTeam)
+		if seaRow is not None:
+			rows.append(seaRow)
+
 		return rows
+
+	# Turns until the first hit, given the chance that NOTHING hits in one turn (product of
+	# per-tile misses) - the same 1/q as expectedTurnsUntilFirst, for tiles with different odds.
+	def expectedTurnsFromMiss(self, fMissChance):
+		q = 1.0 - fMissChance
+		if q <= 0.0:
+			return None
+		return 1.0 / q
+
+	# Coast group: fish/clam/crab on worked coast tiles (GESeaDiscovery), computed tile by tile
+	# because the set of possible resources depends on each tile's latitude. Only worked tiles
+	# roll, so only they add to the expectations; unworked ones still show which resources exist.
+	def computeSeaRow(self, ePlayer, iTeam):
+		(counts, listPlots) = GESeaDiscovery.getPlayerCoastStats(ePlayer)
+		if counts["total"] == 0 or len(listPlots) == 0:
+			return None
+
+		anyExpected = [0.0] * len(TURN_HORIZONS)
+		fAnyMiss = 1.0
+		bonusExpected = {}
+		bonusMiss = {}
+		for (bWorked, candidates) in listPlots:
+			(perBonusChance, pAny) = self.computeTurnProbabilities(candidates, iTeam)
+			for (eBonus, pThis) in perBonusChance:
+				if not bonusExpected.has_key(eBonus):
+					bonusExpected[eBonus] = [0.0] * len(TURN_HORIZONS)
+					bonusMiss[eBonus] = 1.0
+				if bWorked:
+					for i in range(len(TURN_HORIZONS)):
+						bonusExpected[eBonus][i] += self.expectedCount(1, pThis, pAny, TURN_HORIZONS[i])
+					bonusMiss[eBonus] *= (1.0 - pThis)
+			if bWorked:
+				for i in range(len(TURN_HORIZONS)):
+					anyExpected[i] += self.expectedCount(1, pAny, pAny, TURN_HORIZONS[i])
+				fAnyMiss *= (1.0 - pAny)
+
+		resourceRows = []
+		for eBonus in GESeaDiscovery.getBonusList():
+			if bonusExpected.has_key(eBonus):
+				resourceRows.append((eBonus, bonusExpected[eBonus], self.expectedTurnsFromMiss(bonusMiss[eBonus])))
+		if len(resourceRows) == 0:
+			return None
+
+		return (SEA_ROW, counts, anyExpected, self.expectedTurnsFromMiss(fAnyMiss), resourceRows)
 
 	# Shown as a percentage - fValue is an expected COUNT (can exceed 1 when there are many
 	# eligible plots over a long horizon), so this can read above 100%, which is correct: it
@@ -264,11 +322,14 @@ class CvResourceAdvisor:
 
 	def drawImprovementRow(self, screen, iRow, eImprovement, countsForImprovement, anyExpected, anyExpectedTurns):
 		y = iRow * ROW_HEIGHT
-		improvementInfo = gc.getImprovementInfo(eImprovement)
+		if eImprovement == SEA_ROW:
+			groupInfo = gc.getTerrainInfo(gc.getInfoTypeForString("TERRAIN_COAST"))
+		else:
+			groupInfo = gc.getImprovementInfo(eImprovement)
 
-		screen.addDDSGFCAt( "ResourceAdvisorIcon" + str(iRow), PANEL_NAME, improvementInfo.getButton(), X_ICON, y, ICON_SIZE, ICON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
+		screen.addDDSGFCAt( "ResourceAdvisorIcon" + str(iRow), PANEL_NAME, groupInfo.getButton(), X_ICON, y, ICON_SIZE, ICON_SIZE, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
 
-		szName = u"<font=2b>" + improvementInfo.getDescription() + u"</font>"
+		szName = u"<font=2b>" + groupInfo.getDescription() + u"</font>"
 		screen.setTextAt( "ResourceAdvisorName" + str(iRow), PANEL_NAME, szName, CvUtil.FONT_LEFT_JUSTIFY, X_NAME, y + 4, -0.1, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.show( "ResourceAdvisorName" + str(iRow) )
 

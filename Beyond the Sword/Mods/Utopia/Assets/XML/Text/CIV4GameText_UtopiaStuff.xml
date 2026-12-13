@@ -616,4 +616,13 @@
 		</Russian>
 		<English>New river</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_SEA_DISCOVERY</Tag>
+		<Russian>
+			<Text>&#205;&#224;&#233;&#242;&#232;&#32;&#236;&#238;&#240;&#241;&#234;&#238;&#233;&#32;&#240;&#229;&#241;&#243;&#240;&#241;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Discover a sea resource</English>
+	</TEXT>
 </Civ4GameText>

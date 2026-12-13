@@ -23,6 +23,9 @@
 ## Пока событие "идёт" (есть состояние), новое такое же событие не запускается.
 ## Состояние хранится в ModGameData под ключом SAVE_KEY.
 ##
+## Фоновые процессы (BACKGROUND_PROCESSES) - работают каждый ход до случайных событий,
+## без броска "события" и без ограничения "одно за ход" (например, нахождение рыбы).
+##
 ## Тестирование: только в одиночной игре у мини-карты есть кнопка, открывающая
 ## меню со списком событий (showDebugPopup). Выбранное событие запускается сразу,
 ## без броска шанса, кулдауна и лимитов, в случайном подходящем месте.
@@ -33,6 +36,7 @@ import ModGameData
 import GEMapUtils
 import GEIsland
 import GERiver
+import GESeaDiscovery
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -43,6 +47,12 @@ SAVE_KEY = "globalEvents"
 EVENTS = [
     GEIsland,
     GERiver,
+]
+
+# Фоновые процессы - работают каждый ход, без броска "события" и без лимита "одно за ход".
+# processTurn() - обязателен; NAME_KEY + debugForce() -> (x, y) или None - для меню тестирования.
+BACKGROUND_PROCESSES = [
+    GESeaDiscovery,
 ]
 
 # ID всплывающего меню тестирования - ключ в CvEventManager.Events
@@ -104,6 +114,9 @@ def _processOngoing(data):
     return bChanged
 
 def processTurn(iGameTurn):
+    for process in BACKGROUND_PROCESSES:
+        process.processTurn()
+
     data = _loadData()
     bChanged = _processOngoing(data)
 
@@ -134,9 +147,9 @@ def showDebugPopup():
     popup = CyPopup(DEBUG_POPUP_ID, EventContextTypes.EVENTCONTEXT_ALL, True)
     popup.setHeaderString(localText.getText("TXT_KEY_GLOBAL_EVENTS_DEBUG_TITLE", ()), CvUtil.FONT_CENTER_JUSTIFY)
     popup.setBodyString(localText.getText("TXT_KEY_GLOBAL_EVENTS_DEBUG_BODY", ()), CvUtil.FONT_LEFT_JUSTIFY)
-    # Номер кнопки = индекс в EVENTS, "Закрыть" - последняя
-    for event in EVENTS:
-        popup.addButton(localText.getText(event.NAME_KEY, ()))
+    # Номер кнопки = индекс в _getDebugEntries(), "Закрыть" - последняя
+    for entry in _getDebugEntries():
+        popup.addButton(localText.getText(entry.NAME_KEY, ()))
     popup.addButton(localText.getText("TXT_KEY_GLOBAL_EVENTS_DEBUG_CLOSE", ()))
     popup.launch(False, PopupStates.POPUPSTATE_IMMEDIATE)
 
@@ -147,6 +160,24 @@ def applyDebugPopup(popupReturn):
     iButton = popupReturn.getButtonClicked()
     if iButton >= 0 and iButton < len(EVENTS):
         debugForceEvent(iButton)
+    elif iButton >= len(EVENTS) and iButton < len(_getDebugEntries()):
+        _debugForceBackground(_getDebugEntries()[iButton])
+
+def _getDebugEntries():
+    # Сначала все события (индексы совпадают с EVENTS), затем фоновые процессы с debugForce
+    listEntries = list(EVENTS)
+    for process in BACKGROUND_PROCESSES:
+        if hasattr(process, "debugForce"):
+            listEntries.append(process)
+    return listEntries
+
+def _debugForceBackground(process):
+    siteXY = process.debugForce()
+    if siteXY is None:
+        szName = localText.getText(process.NAME_KEY, ())
+        GEMapUtils.debugMessage(localText.getText("TXT_KEY_GLOBAL_EVENTS_DEBUG_NO_SITE", (szName, )))
+        return
+    CyCamera().JustLookAtPlot(CyMap().plot(siteXY[0], siteXY[1]))
 
 def debugForceEvent(iIndex):
     # Принудительный запуск - без броска шанса, кулдауна и лимитов, место случайное.

@@ -26,6 +26,23 @@ def initWaterCache():
 def getWaterPlotIndices():
     return _waterPlotIndices
 
+# Кэш индексов клеток побережья (TERRAIN_COAST), кроме озёр - на них можно найти
+# рыбу/моллюсков/крабов (GESeaDiscovery). Есть ли уже ресурс - проверяется при броске.
+_coastPlotIndices = []
+
+def initCoastCache():
+    global _coastPlotIndices
+    mapObj = CyMap()
+    iCoast = gc.getInfoTypeForString("TERRAIN_COAST")
+    _coastPlotIndices = []
+    for i in range(mapObj.numPlots()):
+        plot = mapObj.plotByIndex(i)
+        if plot.isWater() and not plot.isLake() and plot.getTerrainType() == iCoast:
+            _coastPlotIndices.append(i)
+
+def getCoastPlotIndices():
+    return _coastPlotIndices
+
 def getLandPlotIndices():
     # Суша без гор и оазисов - тот же кэш, что у климата
     return ClimatManager._landPlotIndices
@@ -34,6 +51,7 @@ def initCaches():
     # Вызывается из onGameStart/onLoadGame
     ClimatManager.initLandPlotsCache()
     initWaterCache()
+    initCoastCache()
 
 def onMapChanged():
     # После любого изменения рельефа/рек: пересобрать кэши и починить орошение ферм
