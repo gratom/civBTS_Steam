@@ -24,10 +24,19 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+import CvAutoGrowthManager
+
+# Table column indices for the "smart growth" toggles (right after the zoom-to-city icon)
+COLUMN_GROW_HAPPY = 1
+COLUMN_GROW_HEALTH = 2
 # Table column indices for the two new rush-buy icon columns
-COLUMN_HURRY_POPULATION = 16
-COLUMN_HURRY_GOLD = 17
-COLUMN_LIBERATE = 18
+COLUMN_HURRY_POPULATION = 18
+COLUMN_HURRY_GOLD = 19
+COLUMN_LIBERATE = 20
+NUM_TABLE_COLUMNS = 21
+
+AUTO_GROW_ENABLED_TEXTURE = "Art/Interface/Buttons/UI/AutoGrowEnabled.dds"
+AUTO_GROW_DISABLED_TEXTURE = "Art/Interface/Buttons/UI/AutoGrowDisabled.dds"
 
 class CvDomesticAdvisor:
 	"Domestic Advisor Screen"
@@ -125,8 +134,8 @@ class CvDomesticAdvisor:
 		screen.setText("DomesticExit", "Background", localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper(), CvUtil.FONT_RIGHT_JUSTIFY, self.nScreenWidth - 25, self.nScreenHeight - 45, -0.1, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 
 		# Opens the Construction Planner - sized and positioned to sit exactly above the
-		# "Producing" column (15). 729/132 are the summed width-units of columns 0-14 and
-		# the width-units of column 15 itself - keep these in sync if those columns change.
+		# "Producing" column (17). 729/132 are the summed width-units of columns 0-16 and
+		# the width-units of column 17 itself - keep these in sync if those columns change.
 		iPlannerBtnX = 18 + (729 * self.nTableWidth) / self.nNormalizedTableWidth
 		iPlannerBtnWidth = (132 * self.nTableWidth) / self.nNormalizedTableWidth
 		screen.setButtonGFC( "ConstructionPlannerOpenButton", localText.getText("TXT_KEY_UTOPIA_CONSTRUCTION_PLANNER", ()), "", iPlannerBtnX, 21, iPlannerBtnWidth, self.nPlannerButtonHeight, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_STANDARD )
@@ -158,52 +167,58 @@ class CvDomesticAdvisor:
 		# Zoom to City
 		screen.setTableColumnHeader( "CityListBackground", 0, "", (30 * self.nTableWidth) / self.nNormalizedTableWidth )
 
+		# Smart growth toggles: hold growth when happiness / health run out.
+		# Their 44 width-units are taken from the Name column (221 -> 177), so the
+		# Construction Planner button offset (729) stays valid.
+		screen.setTableColumnHeader( "CityListBackground", COLUMN_GROW_HAPPY, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HAPPY_CHAR)) + "</font>", (22 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", COLUMN_GROW_HEALTH, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HEALTHY_CHAR)) + "</font>", (22 * self.nTableWidth) / self.nNormalizedTableWidth )
+
 		# Name Column
-		screen.setTableColumnHeader( "CityListBackground", 1, "<font=2>" + localText.getText("TXT_KEY_DOMESTIC_ADVISOR_NAME", ()) + "</font>", (221 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 3, "<font=2>" + localText.getText("TXT_KEY_DOMESTIC_ADVISOR_NAME", ()) + "</font>", (177 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Population Column
-		screen.setTableColumnHeader( "CityListBackground", 2, "<font=2>" + localText.getText("TXT_KEY_POPULATION", ()) + "</font>", (26 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 4, "<font=2>" + localText.getText("TXT_KEY_POPULATION", ()) + "</font>", (26 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Happiness Column
-		screen.setTableColumnHeader( "CityListBackground", 3, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HAPPY_CHAR)) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 5, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HAPPY_CHAR)) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Health Column
-		screen.setTableColumnHeader( "CityListBackground", 4, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HEALTHY_CHAR)) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 6, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.HEALTHY_CHAR)) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Food Column
-		screen.setTableColumnHeader( "CityListBackground", 5, "<font=2>" + (u"%c" % gc.getYieldInfo(YieldTypes.YIELD_FOOD).getChar()) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 7, "<font=2>" + (u"%c" % gc.getYieldInfo(YieldTypes.YIELD_FOOD).getChar()) + "</font>", (20 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Production Column
-		screen.setTableColumnHeader( "CityListBackground", 6, "<font=2>" + (u"%c" % gc.getYieldInfo(YieldTypes.YIELD_PRODUCTION).getChar()) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 8, "<font=2>" + (u"%c" % gc.getYieldInfo(YieldTypes.YIELD_PRODUCTION).getChar()) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Gold Column
-		screen.setTableColumnHeader( "CityListBackground", 7, "<font=2>" + (u"%c" % gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getChar()) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 9, "<font=2>" + (u"%c" % gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getChar()) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Research Column
 		szText = u"%c" %(gc.getCommerceInfo(CommerceTypes.COMMERCE_RESEARCH).getChar())
-		screen.setTableColumnHeader( "CityListBackground", 8, "<font=2>" + szText, (40 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 10, "<font=2>" + szText, (40 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Culture Column
-		screen.setTableColumnHeader( "CityListBackground", 9, "<font=2>" + (u"%c" % gc.getCommerceInfo(CommerceTypes.COMMERCE_CULTURE).getChar()) + "</font>", (70 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 11, "<font=2>" + (u"%c" % gc.getCommerceInfo(CommerceTypes.COMMERCE_CULTURE).getChar()) + "</font>", (70 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Espionage Column
 		szText = u"%c" %(gc.getCommerceInfo(CommerceTypes.COMMERCE_ESPIONAGE).getChar())
-		screen.setTableColumnHeader( "CityListBackground", 10, "<font=2>" + szText, (26 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 12, "<font=2>" + szText, (26 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Trade Column
-		screen.setTableColumnHeader( "CityListBackground", 11, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.TRADE_CHAR)) + "</font>", (18 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 13, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.TRADE_CHAR)) + "</font>", (18 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Maintenance Column
-		screen.setTableColumnHeader( "CityListBackground", 12, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.BAD_GOLD_CHAR)) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 14, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.BAD_GOLD_CHAR)) + "</font>", (40 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Great Person Column
-		screen.setTableColumnHeader( "CityListBackground", 13, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.GREAT_PEOPLE_CHAR)) + "</font>", (100 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 15, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.GREAT_PEOPLE_CHAR)) + "</font>", (100 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Garrison Column
-		screen.setTableColumnHeader( "CityListBackground", 14, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.DEFENSE_CHAR)) + "</font>", (18 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 16, "<font=2>" + (u"%c" % CyGame().getSymbolID(FontSymbols.DEFENSE_CHAR)) + "</font>", (18 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Production Column
-		screen.setTableColumnHeader( "CityListBackground", 15, "<font=2>" + localText.getText("TXT_KEY_DOMESTIC_ADVISOR_PRODUCING", ()) + "</font>", (132 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( "CityListBackground", 17, "<font=2>" + localText.getText("TXT_KEY_DOMESTIC_ADVISOR_PRODUCING", ()) + "</font>", (132 * self.nTableWidth) / self.nNormalizedTableWidth )
 
 		# Hurry with Population Column
 		screen.setTableColumnHeader( "CityListBackground", COLUMN_HURRY_POPULATION, "<font=2>" + localText.getText("TXT_KEY_UTOPIA_HURRY_POPULATION_HEADER", ()) + "</font>", (50 * self.nTableWidth) / self.nNormalizedTableWidth )
@@ -224,7 +239,7 @@ class CvDomesticAdvisor:
 		screen.moveToFront( "Background" )
 
 		# Build the table
-		screen.addTableControlGFC( "CityListBackground", 19, 18, self.nTableY, self.nTableWidth, self.nTableHeight, True, False, 24, 24, TableStyles.TABLE_STYLE_STANDARD )
+		screen.addTableControlGFC( "CityListBackground", NUM_TABLE_COLUMNS, 18, self.nTableY, self.nTableWidth, self.nTableHeight, True, False, 24, 24, TableStyles.TABLE_STYLE_STANDARD )
 		screen.enableSelect( "CityListBackground", True )
 		screen.enableSort( "CityListBackground" )
 		screen.setStyle("CityListBackground", "Table_StandardCiv_Style")
@@ -258,6 +273,19 @@ class CvDomesticAdvisor:
 
 		screen.setTableText( "CityListBackground", 0, i, "", ArtFileMgr.getInterfaceArtInfo("INTERFACE_BUTTONS_CITYSELECTION").getPath(), WidgetTypes.WIDGET_ZOOM_CITY, pLoopCity.getOwner(), pLoopCity.getID(), CvUtil.FONT_LEFT_JUSTIFY);
 
+		# Smart growth toggles - same icons as the buttons next to happiness/health on the city screen
+		if (CvAutoGrowthManager.isConsiderHappy(pLoopCity)):
+			szTexture = AUTO_GROW_ENABLED_TEXTURE
+		else:
+			szTexture = AUTO_GROW_DISABLED_TEXTURE
+		screen.setTableText( "CityListBackground", COLUMN_GROW_HAPPY, i, "", szTexture, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+
+		if (CvAutoGrowthManager.isConsiderHealth(pLoopCity)):
+			szTexture = AUTO_GROW_ENABLED_TEXTURE
+		else:
+			szTexture = AUTO_GROW_DISABLED_TEXTURE
+		screen.setTableText( "CityListBackground", COLUMN_GROW_HEALTH, i, "", szTexture, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+
 		szName = pLoopCity.getName()
 		if pLoopCity.isCapital():
 			szName += (u"%c" % CyGame().getSymbolID(FontSymbols.STAR_CHAR))
@@ -278,10 +306,10 @@ class CvDomesticAdvisor:
 				szName += (u"%c" % gc.getCorporationInfo(iCorporation).getChar())
 
 		# City name...
-		screen.setTableText( "CityListBackground", 1, i, szName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableText( "CityListBackground", 3, i, szName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Population
-		screen.setTableInt( "CityListBackground", 2, i, unicode(pLoopCity.getPopulation()), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 4, i, unicode(pLoopCity.getPopulation()), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Happiness...
 		iNetHappy = pLoopCity.happyLevel() - pLoopCity.unhappyLevel(0)
@@ -290,7 +318,7 @@ class CvDomesticAdvisor:
 			szText = localText.getText("TXT_KEY_COLOR_POSITIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
 		elif iNetHappy < 0:
 			szText = localText.getText("TXT_KEY_COLOR_NEGATIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
-		screen.setTableInt( "CityListBackground", 3, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 5, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Health...
 		iNetHealth = pLoopCity.goodHealth() - pLoopCity.badHealth(0)
@@ -299,7 +327,7 @@ class CvDomesticAdvisor:
 			szText = localText.getText("TXT_KEY_COLOR_POSITIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
 		elif iNetHealth < 0:
 			szText = localText.getText("TXT_KEY_COLOR_NEGATIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
-		screen.setTableInt( "CityListBackground", 4, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 6, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Food status...
 		iNetFood = pLoopCity.foodDifference(true)
@@ -308,16 +336,16 @@ class CvDomesticAdvisor:
 			szText = localText.getText("TXT_KEY_COLOR_POSITIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
 		elif iNetFood < 0:
 			szText = localText.getText("TXT_KEY_COLOR_NEGATIVE", ()) + szText + localText.getText("TXT_KEY_COLOR_REVERT", ())
-		screen.setTableInt( "CityListBackground", 5, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 7, i, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Production status...
-		screen.setTableInt( "CityListBackground", 6, i, unicode(pLoopCity.getYieldRate(YieldTypes.YIELD_PRODUCTION)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 8, i, unicode(pLoopCity.getYieldRate(YieldTypes.YIELD_PRODUCTION)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Gold status...
-		screen.setTableInt( "CityListBackground", 7, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_GOLD)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 9, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_GOLD)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Science rate...
-		screen.setTableInt( "CityListBackground", 8, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_RESEARCH)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 10, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_RESEARCH)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Culture status...
 		szCulture = unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_CULTURE))
@@ -328,16 +356,16 @@ class CvDomesticAdvisor:
 			if iCultureLeftTimes100 > 0:
 				szCulture += u" (" + unicode((iCultureLeftTimes100  + iCultureRateTimes100 - 1) / iCultureRateTimes100) + u")"
 
-		screen.setTableInt( "CityListBackground", 9, i, szCulture, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 11, i, szCulture, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Espionage rate...
-		screen.setTableInt( "CityListBackground", 10, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_ESPIONAGE)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 12, i, unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_ESPIONAGE)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Trade
-		screen.setTableInt( "CityListBackground", 11, i, unicode(pLoopCity.getTradeYield(YieldTypes.YIELD_COMMERCE)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 13, i, unicode(pLoopCity.getTradeYield(YieldTypes.YIELD_COMMERCE)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Maintenance...
-		screen.setTableInt( "CityListBackground", 12, i, unicode(pLoopCity.getMaintenance()), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 14, i, unicode(pLoopCity.getMaintenance()), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Great Person
 		iGreatPersonRate = pLoopCity.getGreatPeopleRate()
@@ -373,13 +401,13 @@ class CvDomesticAdvisor:
 			else:
 				szBestGPButton = gc.getUnitInfo(eBestGPUnit).getButton()
 
-		screen.setTableText( "CityListBackground", 13, i, szGreatPerson, szBestGPButton, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableText( "CityListBackground", 15, i, szGreatPerson, szBestGPButton, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Garrison
-		screen.setTableInt( "CityListBackground", 14, i, unicode(pLoopCity.plot().getNumDefenders(pLoopCity.getOwner())), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( "CityListBackground", 16, i, unicode(pLoopCity.plot().getNumDefenders(pLoopCity.getOwner())), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Producing
-		screen.setTableText( "CityListBackground", 15, i, pLoopCity.getProductionName() + " (" + str(pLoopCity.getGeneralProductionTurnsLeft()) + ")", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableText( "CityListBackground", 17, i, pLoopCity.getProductionName() + " (" + str(pLoopCity.getGeneralProductionTurnsLeft()) + ")", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Rush-buy with Population - always visible: normal cost when affordable, red cost when only short on population, "x" when the civic forbids it
 		eHurryPopulation = self.getHurryPopulationType()
@@ -489,6 +517,10 @@ class CvDomesticAdvisor:
 				iRow = inputClass.getMouseY()
 				if (iRow >= 0 and iRow < len(self.rowCities)):
 					self.doHurryClick(iColumn, self.rowCities[iRow])
+			elif (iColumn == COLUMN_GROW_HAPPY or iColumn == COLUMN_GROW_HEALTH):
+				iRow = inputClass.getMouseY()
+				if (iRow >= 0 and iRow < len(self.rowCities)):
+					self.doGrowToggleClick(iColumn, self.rowCities[iRow])
 			else:
 				self.updateAppropriateCitySelection()
 				self.updateSpecialists()
@@ -521,6 +553,21 @@ class CvDomesticAdvisor:
 			CyMessageControl().sendDoTask(pCity.getID(), TaskTypes.TASK_HURRY, eHurry, -1, False, False, False, False)
 			CyInterface().setDirty(InterfaceDirtyBits.Domestic_Advisor_DIRTY_BIT, True)
 
+	# Flips the row city's smart growth flag. The change goes through a mod net message
+	# (CvAutoGrowthManager), so it lands a moment later - handleNetMessage marks this
+	# screen dirty once the flag is actually stored, which redraws the icon.
+	def doGrowToggleClick(self, iColumn, pCity):
+		if (not pCity):
+			return
+
+		if (pCity.getOwner() != gc.getGame().getActivePlayer()):
+			return
+
+		if (iColumn == COLUMN_GROW_HAPPY):
+			CvAutoGrowthManager.requestToggleHappy(pCity)
+		else:
+			CvAutoGrowthManager.requestToggleHealth(pCity)
+
 	def updateAppropriateCitySelection(self):
 		nCities = gc.getPlayer(gc.getGame().getActivePlayer()).getNumCities()
 		screen = CyGInterfaceScreen( "DomesticAdvisor", CvScreenEnums.DOMESTIC_ADVISOR )
@@ -528,7 +575,7 @@ class CvDomesticAdvisor:
 		self.listSelectedCities = []
 		for i in range(nCities):
 			if screen.isRowSelected("CityListBackground", i):
-				self.listSelectedCities.append(screen.getTableText("CityListBackground", 2, i))
+				self.listSelectedCities.append(screen.getTableText("CityListBackground", 4, i))
 
 	def update(self, fDelta):
 		if (CyInterface().isDirty(InterfaceDirtyBits.Domestic_Advisor_DIRTY_BIT) == True):

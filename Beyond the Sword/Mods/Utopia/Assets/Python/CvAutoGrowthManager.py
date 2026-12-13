@@ -89,6 +89,7 @@ def handleNetMessage(iData2, iData3, iData4, iData5):
 			data[SCRIPT_DATA_KEY_HEALTH] = bool(iData5)
 		_saveCityData(pCity, data)
 		CyInterface().setDirty(InterfaceDirtyBits.CityScreen_DIRTY_BIT, True)
+		CyInterface().setDirty(InterfaceDirtyBits.Domestic_Advisor_DIRTY_BIT, True)
 
 
 def enforceCity(pCity):
