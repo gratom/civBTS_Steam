@@ -588,7 +588,12 @@ class CvExoticForeignAdvisor (CvForeignAdvisor.CvForeignAdvisor):
 		gridWidth = self.resIconGrid.getPrefferedWidth()
 		gridHeight = self.resIconGrid.getPrefferedHeight()
 		self.RES_LEFT_RIGHT_SPACE = (self.W_SCREEN - gridWidth - 20) / 2
-		self.RES_TOP_BOTTOM_SPACE = (self.H_SCREEN - gridHeight - self.RES_SURPLUS_HEIGHT - self.RES_PANEL_SPACE - self.TITLE_HEIGHT - 20) / 2
+		# Anchored close to the top instead of vertically centered: centering was leaving a big
+		# dead gap above the surplus panel whenever the trade grid below is shorter than
+		# the screen (which is normal - it only has as many rows as met civs). This uses a
+		# small fixed margin rather than self.MIN_TOP_BOTTOM_SPACE so the panel sits as high
+		# as the screen border comfortably allows.
+		self.RES_TOP_BOTTOM_SPACE = 20
 		gridX = self.RES_LEFT_RIGHT_SPACE + 10
 		gridY = self.RES_TOP_BOTTOM_SPACE + self.RES_SURPLUS_HEIGHT + self.RES_PANEL_SPACE + self.TITLE_HEIGHT + 10
 		
@@ -625,79 +630,129 @@ class CvExoticForeignAdvisor (CvForeignAdvisor.CvForeignAdvisor):
 	def drawResourceDeals(self, bInitial):
 		screen = self.getScreen()
 		activePlayer = gc.getPlayer(self.iActiveLeader)
-		self.initTradeTable()
-		
-		# Find all the surplus resources
-		tradeData = TradeData()
-		tradeData.ItemType = TradeableItems.TRADE_RESOURCES
-		listSurplus = []
-		
+
+		# Split every resource into three rows by what it innately provides:
+		# health resources, happiness resources, and everything else (strategic materials).
+		listHealthBonuses = []
+		listHappinessBonuses = []
+		listOtherBonuses = []
 		for iLoopBonus in range(gc.getNumBonusInfos()):
-			tradeData.iData = iLoopBonus
-			for iLoopPlayer in range(gc.getMAX_PLAYERS()):
-				currentPlayer = gc.getPlayer(iLoopPlayer)
-				if ( currentPlayer.isAlive() and not currentPlayer.isBarbarian()
-														  and not currentPlayer.isMinorCiv() 
-														  and gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam())
-														  and iLoopPlayer != self.iActiveLeader 
-														  and activePlayer.canTradeItem(iLoopPlayer, tradeData, False)
-														  and activePlayer.getNumTradeableBonuses(iLoopBonus) > 1 ):
-					listSurplus.append(iLoopBonus)
-					break
-		
+			if (gc.getBonusInfo(iLoopBonus).getHealth() > 0):
+				listHealthBonuses.append(iLoopBonus)
+			elif (gc.getBonusInfo(iLoopBonus).getHappiness() > 0):
+				listHappinessBonuses.append(iLoopBonus)
+			else:
+				listOtherBonuses.append(iLoopBonus)
+
+		# Row marker icons: health/happy use the usual font symbols, strategic resources
+		# get the hammer (production) icon used all over the city screen for that idea.
+		listBonusRows = ( (listHealthBonuses, CyGame().getSymbolID(FontSymbols.HEALTHY_CHAR))
+			, (listHappinessBonuses, CyGame().getSymbolID(FontSymbols.HAPPY_CHAR))
+			, (listOtherBonuses, gc.getYieldInfo(YieldTypes.YIELD_PRODUCTION).getChar()) )
+
+		MARKER_WIDTH = 24
+		ROW_GAP = 8
+		ICON_SIZE = 32
+		# The amount number is overlaid on the icon's corner (not a separate line), so the
+		# vertical step from one icon row to the next is just the icon's own size.
+		ROW_PITCH = ICON_SIZE
+		TOP_PAD = 18
+		BOTTOM_PAD = 14
+
+		# How many columns fit on one row, and how tall the panel needs to be for all
+		# three category rows (one row per category, wrapping only if a category has
+		# more resources in it than fit on one row). Uses self.MIN_LEFT_RIGHT_SPACE, not
+		# the grid-derived self.RES_LEFT_RIGHT_SPACE (which isn't known until
+		# self.initTradeTable() runs below), so this always matches what we draw further down.
+		iUsableWidth = self.W_SCREEN - 2 * self.MIN_LEFT_RIGHT_SPACE - 20 - MARKER_WIDTH
+		self.SURPLUS_COLUMNS = max(1, iUsableWidth / self.RESOURCE_ICON_SIZE)
+
+		iContentHeight = 0
+		bFirstRow = True
+		for listBonuses, eRowIcon in listBonusRows:
+			if (len(listBonuses) == 0):
+				continue
+			if (not bFirstRow):
+				iContentHeight += ROW_GAP
+			bFirstRow = False
+			iRowsNeeded = (len(listBonuses) + self.SURPLUS_COLUMNS - 1) / self.SURPLUS_COLUMNS
+			iContentHeight += iRowsNeeded * ROW_PITCH
+
+		self.RES_SURPLUS_HEIGHT = TOP_PAD + iContentHeight + BOTTOM_PAD
+
+		self.initTradeTable()
+
 		self.calculateSurplusPanelLayout()
-		
+
+		# The surplus panel gets its own full-width box, independent of self.RES_LEFT_RIGHT_SPACE
+		# (which calculateSurplusPanelLayout sets from the *trade grid's* preferred width below -
+		# that can be much narrower than the screen, which was cutting off resource icons here).
+		self.SURPLUS_X = self.MIN_LEFT_RIGHT_SPACE
+		self.SURPLUS_WIDTH = self.W_SCREEN - 2 * self.MIN_LEFT_RIGHT_SPACE
+
 		# Assemble the surplus panel
 		self.mainAvailablePanel = self.getNextWidgetName()
 		screen.addPanel( self.mainAvailablePanel, localText.getText("TXT_KEY_FOREIGN_ADVISOR_SURPLUS_RESOURCES", ()), ""
-					   , False, False, self.SURPLUS_X, self.SURPLUS_Y, self.SURPLUS_WIDTH, self.RES_SURPLUS_HEIGHT
-					   , PanelStyles.PANEL_STYLE_MAIN )
-		
-		self.availableMultiList = self.getNextWidgetName()
-		screen.addMultiListControlGFC( self.availableMultiList, ""
-									 , self.SURPLUS_ICONS_X, self.SURPLUS_ICONS_Y
-									 , self.RESOURCE_ICON_SIZE * len(listSurplus), self.RESOURCE_ICON_SIZE
-									 , 1, 32, 32, TableStyles.TABLE_STYLE_EMPTY )
+			, False, False, self.SURPLUS_X, self.SURPLUS_Y, self.SURPLUS_WIDTH, self.RES_SURPLUS_HEIGHT
+			, PanelStyles.PANEL_STYLE_MAIN )
 
-		self.availableTable = self.getNextWidgetName()
-		# add the circles behind the amounts
-		if (self.RES_SHOW_SURPLUS_AMOUNT_ON_TOP):
-			for iIndex in range(len(listSurplus)):
-				screen.addDDSGFC( self.availableTable + "Circle" + str(iIndex)
-								 , ArtFileMgr.getInterfaceArtInfo("WHITE_CIRCLE_40").getPath()
-								 , self.SURPLUS_CIRCLE_X_START + iIndex * self.RESOURCE_ICON_SIZE, self.SURPLUS_CIRCLE_Y
-								 , 16, 16, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		
-		# add the table showing the amounts
-		screen.addTableControlGFC( self.availableTable, len(listSurplus)
-							     , self.SURPLUS_TABLE_X, self.SURPLUS_TABLE_Y
-							     , len(listSurplus) * self.RESOURCE_ICON_SIZE, self.TABLE_CONTROL_HEIGHT
-							     , False, False, 16, 16, TableStyles.TABLE_STYLE_EMPTY )
-		
-		# Add the bonuses to the surplus panel with their amount
-		for iIndex in range(len(listSurplus)):
-#			screen.addCheckBoxGFCAt (self.mainAvailablePanel, "Foo" + str(iIndex), gc.getBonusInfo (listSurplus[iIndex]).getButton(), ArtFileMgr.getInterfaceArtInfo ("BUTTON_HILITE_SQUARE").getPath(), self.X_GLANCE_OFFSET + (self.RESOURCE_ICON_SIZE * iIndex), 10, 32, 32, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, listSurplus[iIndex], -1, ButtonStyles.BUTTON_STYLE_LABEL, False)
-			screen.appendMultiListButton( self.availableMultiList, gc.getBonusInfo(listSurplus[iIndex]).getButton(), 0
-										, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, listSurplus[iIndex], -1, False )
-			screen.setTableColumnHeader( self.availableTable, iIndex, u"", self.RESOURCE_ICON_SIZE )
-			
-			amount = activePlayer.getNumTradeableBonuses(listSurplus[iIndex])
-			if (self.RES_SHOW_EXTRA_AMOUNT):
-				amount = amount - 1
-			
-			if (self.RES_SHOW_SURPLUS_AMOUNT_ON_TOP):
-				amountStr = u"<font=2>" + localText.changeTextColor(str(amount), gc.getInfoTypeForString("COLOR_YELLOW")) + "</font>"
-			else:
-				amountStr = u"<font=3>" + str(amount) + "</font>"
-			screen.setTableText( self.availableTable, iIndex, 0, amountStr, "", WidgetTypes.WIDGET_GENERAL, -1, -1, 0 )
-		
-		
-		
+		# Add every resource, grouped into the three rows above, colored by how many we have:
+		# 0 -> red (don't have it), 1 -> yellow (have it, can't spare it), >1 -> green (can trade it)
+		szNamePrefix = self.getNextWidgetName()
+		yCursor = TOP_PAD
+		iGlobalIndex = 0
+		for listBonuses, eRowIcon in listBonusRows:
+			if (len(listBonuses) == 0):
+				continue
+
+			# Same vertical correction as the icons below, so the marker sits at the
+			# same height as the row it labels instead of the row's old position.
+			iRowBaseY = yCursor - 15
+
+			szMarkerName = szNamePrefix + "Marker" + str(iGlobalIndex)
+			szMarkerText = u"<font=2>%c</font>" % (eRowIcon)
+			screen.setLabelAt( szMarkerName, self.mainAvailablePanel, szMarkerText, CvUtil.FONT_LEFT_JUSTIFY
+			, 10, iRowBaseY + 2, -0.1, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+			for iIndex in range(len(listBonuses)):
+				iLoopBonus = listBonuses[iIndex]
+				iCol = iIndex % self.SURPLUS_COLUMNS
+				iRow = iIndex / self.SURPLUS_COLUMNS
+				x = 10 + MARKER_WIDTH + iCol * self.RESOURCE_ICON_SIZE
+				y = iRowBaseY + iRow * ROW_PITCH
+
+				szIconName = szNamePrefix + "Icon" + str(iGlobalIndex)
+				screen.addCheckBoxGFCAt( self.mainAvailablePanel, szIconName, gc.getBonusInfo(iLoopBonus).getButton()
+					, ArtFileMgr.getInterfaceArtInfo("BUTTON_HILITE_SQUARE").getPath(), x, y, ICON_SIZE, ICON_SIZE
+					, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iLoopBonus, -1, ButtonStyles.BUTTON_STYLE_LABEL, False )
+
+				amount = activePlayer.getNumTradeableBonuses(iLoopBonus)
+				if (amount <= 0):
+					eAmountColor = gc.getInfoTypeForString("COLOR_RED")
+				elif (amount == 1):
+					eAmountColor = gc.getInfoTypeForString("COLOR_WHITE")
+				else:
+					eAmountColor = gc.getInfoTypeForString("COLOR_GREEN")
+
+				# Overlaid on the icon's corner, well above its bottom edge so the text
+				# (which renders taller than its nominal line height) never pokes out
+				# past this row, or past the panel's own bottom edge on the last row.
+				szAmountName = szNamePrefix + "Amount" + str(iGlobalIndex)
+				szAmountText = u"<font=1>" + localText.changeTextColor(str(amount), eAmountColor) + u"</font>"
+				screen.setLabelAt( szAmountName, self.mainAvailablePanel, szAmountText, CvUtil.FONT_RIGHT_JUSTIFY
+					, x + ICON_SIZE - 2, y + ICON_SIZE - 16, -0.1
+					, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+				iGlobalIndex += 1
+
+			iRowsUsed = (len(listBonuses) + self.SURPLUS_COLUMNS - 1) / self.SURPLUS_COLUMNS
+			yCursor += iRowsUsed * ROW_PITCH + ROW_GAP
+
 # 		# Assemble the panel that shows the trade table
 		self.TABLE_PANEL_X = self.RES_LEFT_RIGHT_SPACE
 		self.TABLE_PANEL_Y = self.SURPLUS_Y + self.RES_SURPLUS_HEIGHT + self.RES_PANEL_SPACE
 		self.TABLE_PANEL_WIDTH = self.W_SCREEN - 2 * self.RES_LEFT_RIGHT_SPACE
-		self.TABLE_PANEL_HEIGHT = self.H_SCREEN - self.TABLE_PANEL_Y - self.RES_TOP_BOTTOM_SPACE
+		self.TABLE_PANEL_HEIGHT = self.H_SCREEN - self.TABLE_PANEL_Y - self.RES_TOP_BOTTOM_SPACE - 50
 		
 		self.tradePanel = self.getNextWidgetName()
 		screen.addPanel( self.tradePanel, localText.getText("TXT_KEY_FOREIGN_ADVISOR_TRADE_TABLE", ()), ""

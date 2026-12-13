@@ -40,6 +40,62 @@ def calculatePlayerNetScience(ePlayer):
 		iTotal += pCity.GetCy().getCommerceRate(CommerceTypes.COMMERCE_RESEARCH)
 	return iTotal
 
+ESP_COMPARE_EVEN_THRESHOLD_PERCENT = 3	# |delta| below this counts as "about even" - shown white, no sign
+ESP_COMPARE_COLOR_AHEAD = u"<color=255,80,80,255>"	# they have notably more than us
+ESP_COMPARE_COLOR_BEHIND = u"<color=80,220,80,255>"	# they have notably less than us
+ESP_COMPARE_COLOR_EVEN = u"<color=255,255,255,255>"
+
+def colorSpan(szText, szColorTag):
+	"""Wraps szText in one <color>...</color> pair.
+
+	Never nest the result inside another colorSpan - the engine's markup
+	parser doesn't handle <color> tags nested inside <color> tags (it shows
+	the literal "</color" text once it gives up), unlike <color> inside
+	<font> which works fine. Keep same-type tags sequential/flat instead.
+	"""
+	return szColorTag + szText + u"</color>"
+
+def formatEspComparison(iTheirValue, iOurValue, szBaseColorTag):
+	"""Builds 'their|our (<sign><delta>%)' for the espionage scoreboard line.
+
+	The percent is how far their value deviates from ours ((their-our)/our),
+	not a their/our ratio - colored red with '>' when they're ahead by at
+	least ESP_COMPARE_EVEN_THRESHOLD_PERCENT, green with '<' when they're
+	behind by at least that much, otherwise white with no sign. Only the
+	sign+percent gets the direction color; the rest uses szBaseColorTag
+	(the player's own color) - each piece is its own flat colorSpan, never
+	nested, see colorSpan().
+	"""
+	if (iOurValue > 0):
+		iDeltaPercent = ((iTheirValue - iOurValue) * 100) / iOurValue
+	else:
+		iDeltaPercent = 0
+
+	if (iDeltaPercent < 0):
+		iAbsDeltaPercent = -iDeltaPercent
+	else:
+		iAbsDeltaPercent = iDeltaPercent
+
+	if (iAbsDeltaPercent < ESP_COMPARE_EVEN_THRESHOLD_PERCENT):
+		szColor = ESP_COMPARE_COLOR_EVEN
+		szSign = u""
+	elif (iDeltaPercent > 0):
+		# They're ahead of us (our disadvantage) - red with "-".
+		szColor = ESP_COMPARE_COLOR_AHEAD
+		szSign = u"-"
+	else:
+		# They're behind us (our advantage) - green with "+". Using "+"/"-"
+		# rather than "</>": a literal '<' makes the markup parser think a
+		# new tag is starting and corrupts everything after it (confirmed by
+		# screenshot: '>' alone renders fine, '<' doesn't). The sign here
+		# reads as "our" advantage/disadvantage, not the sign of the raw
+		# their-vs-our delta.
+		szSign = u"+"
+
+	return (colorSpan(u"%d|%d (" %(iTheirValue, iOurValue), szBaseColorTag) +
+		colorSpan(u"%s%d%%" %(szSign, iAbsDeltaPercent), szColor) +
+		colorSpan(u")", szBaseColorTag))
+
 g_NumEmphasizeInfos = 0
 g_NumCityTabTypes = 0
 g_NumHurryInfos = 0
@@ -2958,6 +3014,8 @@ class CvMainInterface:
 
 										bTeamVisible = (((gc.getPlayer(ePlayer).getTeam() == gc.getGame().getActiveTeam()) and (gc.getTeam(gc.getGame().getActiveTeam()).getNumMembers() > 1)) or (gc.getTeam(gc.getPlayer(ePlayer).getTeam()).isVassal(gc.getGame().getActiveTeam())) or gc.getGame().isDebugMode())
 
+										szBaseColorTag = u"<color=%d,%d,%d,%d>" %(gc.getPlayer(ePlayer).getPlayerTextColorR(), gc.getPlayer(ePlayer).getPlayerTextColorG(), gc.getPlayer(ePlayer).getPlayerTextColorB(), gc.getPlayer(ePlayer).getPlayerTextColorA())
+
 										bHasEspLine = False
 										szEspBuffer = u""
 										if (g_bShowEspionageInfo and (bTeamVisible or bEspionageCanSeeResearch or bEspionageCanSeePower)):
@@ -2965,33 +3023,23 @@ class CvMainInterface:
 											if ((bTeamVisible or bEspionageCanSeeResearch) and gc.getPlayer(ePlayer).getCurrentResearch() != -1):
 												iTheirProduction = gc.getPlayer(ePlayer).calculateTotalYield(YieldTypes.YIELD_PRODUCTION)
 												iTheirScience = calculatePlayerNetScience(ePlayer)
-												if (iOurProduction > 0):
-													iProductionPercent = (iTheirProduction * 100) / iOurProduction
-												else:
-													iProductionPercent = 0
-												if (iOurScience > 0):
-													iSciencePercent = (iTheirScience * 100) / iOurScience
-												else:
-													iSciencePercent = 0
-												szEspInner = szEspInner + u"-%s (%d) %c%d/%d%% %c%d/%d%%" %(
+												szEspInner = szEspInner + colorSpan(u"-%s (%d) %c" %(
 													gc.getTechInfo(gc.getPlayer(ePlayer).getCurrentResearch()).getDescription(), gc.getPlayer(ePlayer).getResearchTurnsLeft(gc.getPlayer(ePlayer).getCurrentResearch(), True),
-													gc.getYieldInfo(YieldTypes.YIELD_PRODUCTION).getChar(), iTheirProduction, iProductionPercent,
-													gc.getCommerceInfo(CommerceTypes.COMMERCE_RESEARCH).getChar(), iTheirScience, iSciencePercent)
+													gc.getYieldInfo(YieldTypes.YIELD_PRODUCTION).getChar()), szBaseColorTag)
+												szEspInner = szEspInner + formatEspComparison(iTheirProduction, iOurProduction, szBaseColorTag)
+												szEspInner = szEspInner + colorSpan(u" %c" %(gc.getCommerceInfo(CommerceTypes.COMMERCE_RESEARCH).getChar()), szBaseColorTag)
+												szEspInner = szEspInner + formatEspComparison(iTheirScience, iOurScience, szBaseColorTag)
 
 											if (bTeamVisible or bEspionageCanSeePower):
 												iTheirPower = gc.getPlayer(ePlayer).getPower()
-												if (iOurPower > 0):
-													iPowerPercent = (iTheirPower * 100) / iOurPower
-												else:
-													iPowerPercent = 0
 												if (len(szEspInner) > 0):
-													szEspInner = szEspInner + u" "
-												szEspInner = szEspInner + u"%c%d/%d (%d%%)" %(CyGame().getSymbolID(FontSymbols.STRENGTH_CHAR), iTheirPower, iOurPower, iPowerPercent)
+													szEspInner = szEspInner + colorSpan(u" %c" %(CyGame().getSymbolID(FontSymbols.STRENGTH_CHAR)), szBaseColorTag)
+												else:
+													szEspInner = szEspInner + colorSpan(u"%c" %(CyGame().getSymbolID(FontSymbols.STRENGTH_CHAR)), szBaseColorTag)
+												szEspInner = szEspInner + formatEspComparison(iTheirPower, iOurPower, szBaseColorTag)
 
 											if (len(szEspInner) > 0):
-												szEspBuffer = u"<font=2><color=%d,%d,%d,%d>%s</color></font>" %(
-													gc.getPlayer(ePlayer).getPlayerTextColorR(), gc.getPlayer(ePlayer).getPlayerTextColorG(), gc.getPlayer(ePlayer).getPlayerTextColorB(), gc.getPlayer(ePlayer).getPlayerTextColorA(),
-													szEspInner)
+												szEspBuffer = u"<font=2>%s</font>" %(szEspInner,)
 												bHasEspLine = True
 										if (CyGame().isNetworkMultiPlayer()):
 											szBuffer = szBuffer + CyGameTextMgr().getNetStats(ePlayer)

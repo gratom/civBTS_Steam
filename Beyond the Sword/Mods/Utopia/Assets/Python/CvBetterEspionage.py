@@ -13,6 +13,15 @@
 ##    50%->3, 60%->4, ...). При перевесе < 30% бросков нет вообще.
 ##  - каждый бросок - независимая проверка с шансом ROLL_CHANCE_PERCENT (50%)
 ##    открыть одну случайную клетку территории соперника
+##  - порог включения: пара команд вообще не рассматривается, пока EP поменьше
+##    (из двух сравниваемых - свой против соперника и наоборот) не наберёт хотя
+##    бы MIN_EP_SMALLER_TEAM (100), ИЛИ пока EP побольше не превысит
+##    MIN_EP_LARGER_TEAM (500) - иначе в начале игры по паре шпионских очков
+##    уже получался бы огромный % перевеса и ранние бессмысленные открытия.
+##  - кап MAX_REVEALS_PER_TEAM_PER_TURN (15): одна revealing-команда не может
+##    открыть больше этого числа клеток суммарно за один игровой ход, по всем
+##    соперникам сразу (а не 15 на каждую пару отдельно) - иначе команда с
+##    большим числом встреченных соперников открывала бы карту намного быстрее.
 ##
 ## Архитектура как у CvAutoGrowthManager/CvAutoSpecialistManager - читай
 ## заголовок CvAutoGrowthManager.py за общими принципами. Отличие: тут не
@@ -58,7 +67,13 @@ ADVANTAGE_PERCENT_PER_ROLL = 10	# шаг в % перевеса на одну п�
 ADVANTAGE_ROLLS_OFFSET = 2		# вычитается из (перевес // шаг); с шагом 10 даёт порог первой попытки в 30%
 ROLL_CHANCE_PERCENT = 50		# шанс одного броска открыть одну клетку
 
+MIN_EP_SMALLER_TEAM = 100	# EP послабее из пары должно быть хотя бы таким...
+MIN_EP_LARGER_TEAM = 500	# ...либо EP посильнее - больше этого (иначе пара вообще не считается)
+
+MAX_REVEALS_PER_TEAM_PER_TURN = 15	# кап клеток, которые одна команда может открыть за игровой ход, суммарно по всем соперникам
+
 _lastProcessedTurn = {}	# eTeam -> iGameTurn, чтобы не обработать одну команду дважды за ход
+_revealsRemainingThisTurn = {}	# eRevealingTeam -> int, остаток кап-бюджета клеток на этот ход (сбрасывается в enforceTeam)
 
 _iPlotCacheTurn = None		# игровой ход, на который построен _plotsByOwnerTeam (None - кеш ещё не строился)
 _plotsByOwnerTeam = {}		# eTeam -> список клеток, которыми владеет эта команда (кеш на один игровой ход)
@@ -123,17 +138,28 @@ def _revealRandomPlots(eRevealingTeam, eTargetTeam, iCount):
 
 
 def _enforceTeamPair(eMyTeam, eTargetTeam):
+	iRemaining = _revealsRemainingThisTurn.get(eMyTeam, 0)
+	if (iRemaining <= 0):
+		return
+
 	myTeam = gc.getTeam(eMyTeam)
 	targetTeam = gc.getTeam(eTargetTeam)
 
 	iMyEP = myTeam.getEspionagePointsAgainstTeam(eTargetTeam)
 	iTheirEP = targetTeam.getEspionagePointsAgainstTeam(eMyTeam)
 
+	iSmallerEP = min(iMyEP, iTheirEP)
+	iLargerEP = max(iMyEP, iTheirEP)
+	if (iSmallerEP < MIN_EP_SMALLER_TEAM and iLargerEP <= MIN_EP_LARGER_TEAM):
+		return
+
 	iAdvantagePercent = _getAdvantagePercent(iMyEP, iTheirEP)
 	iSuccesses = _countSuccessfulRolls(iAdvantagePercent, eMyTeam, eTargetTeam)
 
 	if (iSuccesses > 0):
+		iSuccesses = min(iSuccesses, iRemaining)
 		_revealRandomPlots(eMyTeam, eTargetTeam, iSuccesses)
+		_revealsRemainingThisTurn[eMyTeam] = iRemaining - iSuccesses
 
 
 def enforceTeam(eTeam):
@@ -143,6 +169,7 @@ def enforceTeam(eTeam):
 	if (_lastProcessedTurn.get(eTeam) == iCurrentTurn):
 		return
 	_lastProcessedTurn[eTeam] = iCurrentTurn
+	_revealsRemainingThisTurn[eTeam] = MAX_REVEALS_PER_TEAM_PER_TURN
 
 	team = gc.getTeam(eTeam)
 	if (not team.isAlive()):
