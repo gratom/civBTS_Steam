@@ -90,6 +90,7 @@ def formatEspComparison(iTheirValue, iOurValue, szBaseColorTag):
 		# screenshot: '>' alone renders fine, '<' doesn't). The sign here
 		# reads as "our" advantage/disadvantage, not the sign of the raw
 		# their-vs-our delta.
+		szColor = ESP_COMPARE_COLOR_BEHIND
 		szSign = u"+"
 
 	return (colorSpan(u"%d|%d (" %(iTheirValue, iOurValue), szBaseColorTag) +
