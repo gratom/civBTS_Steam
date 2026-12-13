@@ -81,7 +81,7 @@
 			<AnyonePrereqProject>NONE</AnyonePrereqProject>
 			<iMaxGlobalInstances>-1</iMaxGlobalInstances>
 			<iMaxTeamInstances>1</iMaxTeamInstances>
-			<iCost>600</iCost>
+			<iCost>400</iCost>
 			<iNukeInterception>0</iNukeInterception>
 			<iTechShare>4</iTechShare>
 			<EveryoneSpecialUnit>NONE</EveryoneSpecialUnit>
