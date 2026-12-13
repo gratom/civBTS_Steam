@@ -21,6 +21,11 @@ import CvWorldBuilderScreen
 import CvAdvisorUtils
 import CvTechChooser
 import ClimatManager
+import GlobalEventsManager
+
+# Global events test menu popup - no "DEBUG Event" spam in the message log
+if GlobalEventsManager.DEBUG_POPUP_ID not in CvUtil.SilentEvents:
+	CvUtil.SilentEvents.append(GlobalEventsManager.DEBUG_POPUP_ID)
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -194,6 +199,7 @@ class CvEventManager:
 			CvUtil.EventWBScriptPopup : ('WBScriptPopup', self.__eventWBScriptPopupApply, self.__eventWBScriptPopupBegin),
 			CvUtil.EventWBStartYearPopup : ('WBStartYearPopup', self.__eventWBStartYearPopupApply, self.__eventWBStartYearPopupBegin),
 			CvUtil.EventShowWonder: ('ShowWonder', self.__eventShowWonderApply, self.__eventShowWonderBegin),
+			GlobalEventsManager.DEBUG_POPUP_ID: ('GlobalEventsDebug', self.__eventGlobalEventsDebugApply, self.__eventGlobalEventsDebugBegin),
 		}	
 #################### EVENT STARTERS ######################
 	def handleEvent(self, argsList):
@@ -365,13 +371,13 @@ class CvEventManager:
 
 	def onLoadGame(self, argsList):
 		CvAdvisorUtils.resetNoLiberateCities()
-		ClimatManager.initLandPlotsCache()
+		GlobalEventsManager.onGameLoaded()
 		return 0
 
 	def onGameStart(self, argsList):
 		'Called at the start of the game'
 
-		ClimatManager.initLandPlotsCache()
+		GlobalEventsManager.onGameLoaded()
 
 		if (gc.getGame().getGameTurnYear() == gc.getDefineINT("START_YEAR") and not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_ADVANCED_START)):
 			for iPlayer in range(gc.getMAX_PLAYERS()):
@@ -404,7 +410,7 @@ class CvEventManager:
 		'Called at the beginning of the end of each turn'
 		iGameTurn = argsList[0]
 		ClimatManager.processClimateShift()
-		ClimatManager.processTectonicShift()
+		GlobalEventsManager.processTurn(iGameTurn)
 		CvTopCivs.CvTopCivs().turnChecker(iGameTurn)
 		if (CyMap().plot(0,0).getScriptData() == "Scenario"):
 			if iGameTurn!=0:
@@ -1194,6 +1200,14 @@ class CvEventManager:
 		if (getChtLvl() > 0):
 			CvDebugTools.CvDebugTools().applyWonderMovie( (popupReturn) )
 	
+	def __eventGlobalEventsDebugBegin(self, argsList):
+		'Global events test menu (single player only)'
+		GlobalEventsManager.showDebugPopup()
+
+	def __eventGlobalEventsDebugApply(self, playerID, netUserData, popupReturn):
+		'Global events test menu - force the chosen event'
+		GlobalEventsManager.applyDebugPopup(popupReturn)
+
 	def __eventEditUnitNameBegin(self, argsList):
 		pUnit = argsList
 		popup = PyPopup.PyPopup(CvUtil.EventEditUnitName, EventContextTypes.EVENTCONTEXT_ALL)

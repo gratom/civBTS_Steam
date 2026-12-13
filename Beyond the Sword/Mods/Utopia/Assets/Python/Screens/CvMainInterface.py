@@ -3570,7 +3570,7 @@ class CvMainInterface:
 		iBtnX = xResolution - 39
 		screen.moveItem("GlobeToggle", iBtnX, iGlobeY, 0.0)
 		
-		iBtnAdvance = 28
+		iBtnAdvance = 26  # was 28 - a bit tighter row
 		iBtnX = iBtnX - len(kShow)*iBtnAdvance - 10
 		if len(kShow) > 0:		
 			i = 0
@@ -3580,6 +3580,17 @@ class CvMainInterface:
 				screen.show(szButton)
 				iBtnX += iBtnAdvance
 				i += 1
+
+		# Global events test menu - small 12x12 icon outside the main row: just left of
+		# its first button and 20px lower. Single player only, hidden in globe view.
+		import GlobalEventsManager
+		if bVisible and not CyEngine().isGlobeviewUp() and GlobalEventsManager.isDebugMenuAvailable():
+			iRowStartX = xResolution - 39 - len(kMainButtons)*iBtnAdvance - 10
+			screen.moveItem("GlobalEventsDebugButton", iRowStartX - 14, iY + 20, 0.0)
+			screen.moveToFront("GlobalEventsDebugButton")
+			screen.show("GlobalEventsDebugButton")
+		else:
+			screen.hide("GlobalEventsDebugButton")
 				
 	
 	def createGlobeviewButtons( self ):
@@ -3655,6 +3666,11 @@ class CvMainInterface:
 		screen.setImageButton( "CleverArmyToggle", szCleverArmyIcon, 0, 0, 28, 28, WidgetTypes.WIDGET_GENERAL, 779, -1 )
 		screen.hide( "CleverArmyToggle" )
 
+		# Global events test menu - positioned/shown in setMinimapButtonVisibility (single player only)
+		import GlobalEventsManager
+		screen.setImageButton( "GlobalEventsDebugButton", GlobalEventsManager.getDebugButtonIcon(), 0, 0, 12, 12, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.hide( "GlobalEventsDebugButton" )
+
 		screen.addCheckBoxGFC( "GlobeToggle", "", "", -1, -1, 36, 36, WidgetTypes.WIDGET_ACTION, gc.getControlInfo(ControlTypes.CONTROL_GLOBELAYER).getActionInfoIndex(), -1, ButtonStyles.BUTTON_STYLE_LABEL )
 		screen.setStyle( "GlobeToggle", "Button_HUDZoom_Style" )
 		screen.setState( "GlobeToggle", False )
@@ -3665,6 +3681,11 @@ class CvMainInterface:
 		if inputClass.getFunctionName() == "ClimateAdvisorButton" and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
 			import ClimatManager
 			ClimatManager.showClimatePopup()
+			return 1
+
+		if inputClass.getFunctionName() == "GlobalEventsDebugButton" and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
+			import GlobalEventsManager
+			GlobalEventsManager.showDebugPopup()
 			return 1
 
 		if inputClass.getFunctionName() == "ConstructionPlannerButton" and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:

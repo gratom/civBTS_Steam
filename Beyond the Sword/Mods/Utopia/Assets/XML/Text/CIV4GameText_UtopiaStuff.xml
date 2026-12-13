@@ -183,78 +183,78 @@
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENTTRIGGER_FOREST_FIRE_BIG</Tag>
-		<English>A massive wildfire has broken out!</English>
 		<Russian>&#194;&#241;&#239;&#251;&#245;&#237;&#243;&#235;&#32;&#241;&#232;&#235;&#252;&#237;&#251;&#233;&#32;&#235;&#229;&#241;&#237;&#238;&#233;&#32;&#239;&#238;&#230;&#224;&#240;&#33;</Russian>
+		<English>A massive wildfire has broken out!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TRIGGER_FOREST_FIRE_BIG</Tag>
-		<English>Dry winds have fanned a small fire into a raging inferno, consuming everything in its path.</English>
 		<Russian>&#209;&#243;&#245;&#232;&#229;&#32;&#226;&#229;&#242;&#240;&#251;&#32;&#240;&#224;&#231;&#228;&#243;&#235;&#232;&#32;&#237;&#229;&#225;&#238;&#235;&#252;&#248;&#238;&#229;&#32;&#226;&#238;&#231;&#227;&#238;&#240;&#224;&#237;&#232;&#229;&#32;&#226;&#32;&#225;&#243;&#248;&#243;&#254;&#249;&#229;&#229;&#32;&#239;&#235;&#224;&#236;&#255;&#44;&#32;&#239;&#238;&#230;&#232;&#240;&#224;&#254;&#249;&#229;&#229;&#32;&#226;&#241;&#184;&#32;&#237;&#224;&#32;&#241;&#226;&#238;&#229;&#236;&#32;&#239;&#243;&#242;&#232;&#46;</Russian>
+		<English>Dry winds have fanned a small fire into a raging inferno, consuming everything in its path.</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_FOREST_FIRE_BIG</Tag>
-		<English>Several forest tiles have burned down</English>
 		<Russian>&#209;&#227;&#238;&#240;&#229;&#235;&#238;&#32;&#237;&#229;&#241;&#234;&#238;&#235;&#252;&#234;&#238;&#32;&#235;&#229;&#241;&#237;&#251;&#245;&#32;&#234;&#235;&#229;&#242;&#238;&#234;&#46;</Russian>
+		<English>Several forest tiles have burned down</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENTTRIGGER_VOLCANO_BIG</Tag>
-		<English>A volcano has violently erupted!</English>
 		<Russian>&#207;&#240;&#238;&#232;&#231;&#238;&#248;&#235;&#238;&#32;&#236;&#238;&#249;&#237;&#229;&#233;&#248;&#229;&#229;&#32;&#232;&#231;&#226;&#229;&#240;&#230;&#229;&#237;&#232;&#229;&#32;&#226;&#243;&#235;&#234;&#224;&#237;&#224;&#33;</Russian>
+		<English>A volcano has violently erupted!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TRIGGER_VOLCANO_BIG</Tag>
-		<English>The eruption is far larger than usual, devastating the surrounding land.</English>
 		<Russian>&#200;&#231;&#226;&#229;&#240;&#230;&#229;&#237;&#232;&#229;&#32;&#227;&#238;&#240;&#224;&#231;&#228;&#238;&#32;&#236;&#238;&#249;&#237;&#229;&#229;&#32;&#238;&#225;&#251;&#247;&#237;&#238;&#227;&#238;&#59;&#32;&#238;&#237;&#238;&#32;&#238;&#239;&#243;&#241;&#242;&#238;&#248;&#224;&#229;&#242;&#32;&#238;&#234;&#240;&#229;&#241;&#242;&#237;&#251;&#229;&#32;&#231;&#229;&#236;&#235;&#232;&#46;</Russian>
+		<English>The eruption is far larger than usual, devastating the surrounding land.</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_VOLCANO_BIG</Tag>
-		<English>Everything within two tiles has been destroyed by the eruption</English>
 		<Russian>&#194;&#241;&#184;&#32;&#226;&#32;&#238;&#227;&#240;&#238;&#236;&#237;&#238;&#236;&#32;&#240;&#224;&#228;&#232;&#243;&#241;&#229;&#32;&#225;&#251;&#235;&#238;&#32;&#243;&#237;&#232;&#247;&#242;&#238;&#230;&#229;&#237;&#238;&#32;&#232;&#231;&#226;&#229;&#240;&#230;&#229;&#237;&#232;&#229;&#236;&#44;&#32;&#237;&#238;&#32;&#239;&#238;&#247;&#226;&#224;&#32;&#241;&#242;&#224;&#235;&#224;&#32;&#239;&#235;&#238;&#228;&#238;&#240;&#238;&#228;&#237;&#229;&#229;&#46;</Russian>
+		<English>Everything within two tiles has been destroyed by the eruption</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENTTRIGGER_DUSTBOWL_BIG</Tag>
-		<English>A great dust bowl is sweeping the land!</English>
 		<Russian>&#206;&#227;&#240;&#238;&#236;&#237;&#224;&#255;&#32;&#239;&#251;&#235;&#252;&#237;&#224;&#255;&#32;&#225;&#243;&#240;&#255;&#32;&#238;&#245;&#226;&#224;&#242;&#251;&#226;&#224;&#229;&#242;&#32;&#226;&#241;&#229;&#32;&#231;&#229;&#236;&#235;&#232;&#33;</Russian>
+		<English>A great dust bowl is sweeping the land!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TRIGGER_DUSTBOWL_BIG</Tag>
-		<English>Years of drought and overfarming have culminated in a devastating dust storm.</English>
 		<Russian>&#195;&#238;&#228;&#251;&#32;&#231;&#224;&#241;&#243;&#245;&#232;&#32;&#232;&#32;&#247;&#240;&#229;&#231;&#236;&#229;&#240;&#237;&#238;&#233;&#32;&#253;&#234;&#241;&#239;&#235;&#243;&#224;&#242;&#224;&#246;&#232;&#232;&#32;&#231;&#229;&#236;&#229;&#235;&#252;&#32;&#239;&#240;&#232;&#226;&#229;&#235;&#232;&#32;&#234;&#32;&#240;&#224;&#231;&#240;&#243;&#248;&#232;&#242;&#229;&#235;&#252;&#237;&#238;&#233;&#32;&#239;&#251;&#235;&#252;&#237;&#238;&#233;&#32;&#225;&#243;&#240;&#229;&#46;</Russian>
+		<English>Years of drought and overfarming have culminated in a devastating dust storm.</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_DUSTBOWL_BIG</Tag>
-		<English>Every nearby farm has been buried in dust</English>
 		<Russian>&#194;&#241;&#229;&#32;&#238;&#234;&#240;&#229;&#241;&#242;&#237;&#251;&#229;&#32;&#244;&#229;&#240;&#236;&#251;&#32;&#231;&#224;&#241;&#251;&#239;&#224;&#235;&#238;&#32;&#239;&#251;&#235;&#252;&#254;&#46;</Russian>
+		<English>Every nearby farm has been buried in dust</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENTTRIGGER_TORNADO_BIG</Tag>
-		<English>A massive tornado has touched down!</English>
 		<Russian>&#206;&#227;&#240;&#238;&#236;&#237;&#251;&#233;&#32;&#242;&#238;&#240;&#237;&#224;&#228;&#238;&#32;&#241;&#238;&#248;&#229;&#235;&#32;&#237;&#224;&#32;&#253;&#242;&#232;&#32;&#231;&#229;&#236;&#235;&#232;&#33;</Russian>
+		<English>A massive tornado has touched down!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TRIGGER_TORNADO_BIG</Tag>
-		<English>A violent funnel cloud is carving a path of destruction across the land.</English>
 		<Russian>&#204;&#238;&#249;&#237;&#224;&#255;&#32;&#226;&#238;&#240;&#238;&#237;&#234;&#224;&#32;&#241;&#236;&#229;&#240;&#247;&#224;&#32;&#239;&#240;&#238;&#234;&#235;&#224;&#228;&#251;&#226;&#224;&#229;&#242;&#32;&#241;&#229;&#225;&#229;&#32;&#239;&#243;&#242;&#252;&#44;&#32;&#241;&#229;&#255;&#32;&#240;&#224;&#231;&#240;&#243;&#248;&#229;&#237;&#232;&#255;&#32;&#237;&#224;&#32;&#241;&#226;&#238;&#229;&#236;&#32;&#239;&#243;&#242;&#232;&#46;</Russian>
+		<English>A violent funnel cloud is carving a path of destruction across the land.</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TORNADO_BIG</Tag>
-		<English>The tornado has carved a path of destruction</English>
 		<Russian>&#210;&#238;&#240;&#237;&#224;&#228;&#238;&#32;&#239;&#240;&#238;&#235;&#238;&#230;&#232;&#235;&#32;&#239;&#238;&#235;&#238;&#241;&#243;&#32;&#240;&#224;&#231;&#240;&#243;&#248;&#229;&#237;&#232;&#233;&#46;</Russian>
+		<English>The tornado has carved a path of destruction</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENTTRIGGER_FLOOD</Tag>
-		<English>A great flood has struck the river!</English>
 		<Russian>&#205;&#224;&#32;&#240;&#229;&#234;&#229;&#32;&#237;&#224;&#247;&#224;&#235;&#238;&#241;&#252;&#32;&#241;&#232;&#235;&#252;&#237;&#238;&#229;&#32;&#237;&#224;&#226;&#238;&#228;&#237;&#229;&#237;&#232;&#229;&#33;</Russian>
+		<English>A great flood has struck the river!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_TRIGGER_FLOOD</Tag>
-		<English>Swollen by heavy rains, the river has burst its banks.</English>
 		<Russian>&#205;&#224;&#32;&#240;&#229;&#234;&#229;&#32;&#237;&#224;&#247;&#224;&#235;&#238;&#241;&#252;&#32;&#241;&#232;&#235;&#252;&#237;&#238;&#229;&#32;&#237;&#224;&#226;&#238;&#228;&#237;&#229;&#237;&#232;&#229;&#33;</Russian>
+		<English>Swollen by heavy rains, the river has burst its banks.</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_EVENT_FLOOD</Tag>
-		<English>The river has flooded nearby land, leaving fertile silt behind</English>
 		<Russian>&#208;&#229;&#234;&#224;&#32;&#231;&#224;&#242;&#238;&#239;&#232;&#235;&#224;&#32;&#239;&#240;&#232;&#235;&#229;&#227;&#224;&#254;&#249;&#232;&#229;&#32;&#231;&#229;&#236;&#235;&#232;&#44;&#32;&#238;&#241;&#242;&#224;&#226;&#232;&#226;&#32;&#239;&#238;&#241;&#235;&#229;&#32;&#241;&#229;&#225;&#255;&#32;&#239;&#235;&#238;&#228;&#238;&#240;&#238;&#228;&#237;&#251;&#233;&#32;&#232;&#235;&#46;</Russian>
+		<English>The river has flooded nearby land, leaving fertile silt behind</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_RAILWAY_STATION</Tag>
@@ -294,12 +294,12 @@
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_TECTONIC_SHIFT_ISLAND_FORMED</Tag>
-		<English>Look, a new island has risen from the sea due to a volcanic eruption! The lava created fertile soil for plants, and corals have grown along the coastline. The lava also brought many valuable minerals to the surface!</English>
 		<Russian>
 			<Text>&#209;&#236;&#238;&#242;&#240;&#232;&#242;&#229;&#44;&#32;&#232;&#231;&#32;&#236;&#238;&#240;&#255;&#32;&#226;&#32;&#240;&#229;&#231;&#243;&#235;&#252;&#242;&#224;&#242;&#229;&#32;&#232;&#231;&#226;&#229;&#240;&#230;&#229;&#237;&#232;&#255;&#32;&#226;&#243;&#235;&#234;&#224;&#237;&#224;&#32;&#239;&#238;&#228;&#237;&#255;&#235;&#241;&#255;&#32;&#237;&#238;&#226;&#251;&#233;&#32;&#238;&#241;&#242;&#240;&#238;&#226;&#33;&#32;&#203;&#224;&#226;&#224;&#32;&#241;&#238;&#231;&#228;&#224;&#235;&#224;&#32;&#239;&#235;&#238;&#228;&#238;&#240;&#238;&#228;&#237;&#243;&#254;&#32;&#239;&#238;&#247;&#226;&#243;&#32;&#228;&#235;&#255;&#32;&#240;&#224;&#241;&#242;&#229;&#237;&#232;&#233;&#44;&#32;&#224;&#32;&#226;&#228;&#238;&#235;&#252;&#32;&#225;&#229;&#240;&#229;&#227;&#238;&#226;&#238;&#233;&#32;&#235;&#232;&#237;&#232;&#232;&#32;&#240;&#224;&#231;&#240;&#238;&#241;&#235;&#232;&#241;&#252;&#32;&#234;&#238;&#240;&#224;&#235;&#235;&#251;&#46;&#32;&#202;&#240;&#238;&#236;&#229;&#32;&#242;&#238;&#227;&#238;&#44;&#32;&#235;&#224;&#226;&#224;&#32;&#226;&#251;&#237;&#229;&#241;&#235;&#224;&#32;&#237;&#224;&#32;&#239;&#238;&#226;&#229;&#240;&#245;&#237;&#238;&#241;&#242;&#252;&#32;&#236;&#237;&#238;&#230;&#229;&#241;&#242;&#226;&#238;&#32;&#246;&#229;&#237;&#237;&#251;&#245;&#32;&#236;&#232;&#237;&#229;&#240;&#224;&#235;&#238;&#226;&#33;</Text>
 			<Gender>Male</Gender>
 			<Plural>0</Plural>
 		</Russian>
+		<English>Look, a new island has risen from the sea due to a volcanic eruption! The lava created fertile soil for plants, and corals have grown along the coastline. The lava also brought many valuable minerals to the surface!</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_UNIT_WARZOND</Tag>
@@ -552,5 +552,68 @@
 			<Plural>0</Plural>
 		</Russian>
 		<English>~ turns</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_RIVER_FORMED</Tag>
+		<Russian>
+			<Text>&#207;&#238;&#228;&#231;&#229;&#236;&#237;&#251;&#229;&#32;&#226;&#238;&#228;&#251;&#32;&#226;&#251;&#240;&#226;&#224;&#235;&#232;&#241;&#252;&#32;&#237;&#224;&#32;&#239;&#238;&#226;&#229;&#240;&#245;&#237;&#238;&#241;&#242;&#252;&#32;&#45;&#32;&#234;&#32;&#236;&#238;&#240;&#254;&#32;&#239;&#238;&#242;&#229;&#234;&#235;&#224;&#32;&#237;&#238;&#226;&#224;&#255;&#32;&#240;&#229;&#234;&#224;&#33;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Underground waters have broken through to the surface - a new river now flows to the sea!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENTS_DEBUG_TITLE</Tag>
+		<Russian>
+			<Text>&#195;&#235;&#238;&#225;&#224;&#235;&#252;&#237;&#251;&#229;&#32;&#241;&#238;&#225;&#251;&#242;&#232;&#255;&#32;&#40;&#242;&#229;&#241;&#242;&#41;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Global events (testing)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENTS_DEBUG_BODY</Tag>
+		<Russian>
+			<Text>&#210;&#238;&#235;&#252;&#234;&#238;&#32;&#226;&#32;&#238;&#228;&#232;&#237;&#238;&#247;&#237;&#238;&#233;&#32;&#232;&#227;&#240;&#229;&#46;&#32;&#194;&#251;&#225;&#240;&#224;&#237;&#237;&#238;&#229;&#32;&#241;&#238;&#225;&#251;&#242;&#232;&#229;&#32;&#239;&#240;&#238;&#232;&#231;&#238;&#233;&#228;&#184;&#242;&#32;&#241;&#240;&#224;&#231;&#243;&#44;&#32;&#225;&#229;&#231;&#32;&#225;&#240;&#238;&#241;&#234;&#224;&#32;&#248;&#224;&#237;&#241;&#224;&#44;&#32;&#226;&#32;&#241;&#235;&#243;&#247;&#224;&#233;&#237;&#238;&#236;&#32;&#239;&#238;&#228;&#245;&#238;&#228;&#255;&#249;&#229;&#236;&#32;&#236;&#229;&#241;&#242;&#229;&#46;&#32;&#202;&#224;&#236;&#229;&#240;&#224;&#32;&#239;&#229;&#240;&#229;&#236;&#229;&#241;&#242;&#232;&#242;&#241;&#255;&#32;&#242;&#243;&#228;&#224;&#46;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Single player only. The chosen event happens right now, with no chance roll, at a random suitable spot. The camera will move there.</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENTS_DEBUG_CLOSE</Tag>
+		<Russian>
+			<Text>&#199;&#224;&#234;&#240;&#251;&#242;&#252;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Close</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENTS_DEBUG_NO_SITE</Tag>
+		<Russian>
+			<Text>%s1&#58;&#32;&#237;&#229;&#32;&#237;&#224;&#248;&#235;&#238;&#241;&#252;&#32;&#239;&#238;&#228;&#245;&#238;&#228;&#255;&#249;&#229;&#227;&#238;&#32;&#236;&#229;&#241;&#242;&#224;&#44;&#32;&#239;&#238;&#239;&#240;&#238;&#225;&#243;&#233;&#242;&#229;&#32;&#229;&#249;&#184;&#32;&#240;&#224;&#231;&#46;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>%s1: no suitable spot found, try again.</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_ISLAND</Tag>
+		<Russian>
+			<Text>&#205;&#238;&#226;&#251;&#233;&#32;&#238;&#241;&#242;&#240;&#238;&#226;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>New island</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_RIVER</Tag>
+		<Russian>
+			<Text>&#205;&#238;&#226;&#224;&#255;&#32;&#240;&#229;&#234;&#224;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>New river</English>
 	</TEXT>
 </Civ4GameText>

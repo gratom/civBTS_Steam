@@ -2,7 +2,6 @@ from CvPythonExtensions import *
 import CvUtil
 
 gc = CyGlobalContext()
-localText = CyTranslator()
 
 # ---- Параметры баланса климатического клеточного автомата ----
 CLIMATE_TILES_PER_TURN_MIN = 30        # минимум случайных клеток суши, проверяемых за ход
@@ -14,25 +13,6 @@ CLIMATE_DESERT_LATITUDE = 65           # |широта| меньше этого 
 CLIMATE_MIN_LAND_NEIGHBORS = 4         # меньше соседей-суши - клетка на одиноком острове, опустыниваться не может
 CLIMATE_FOREST_SPREAD_CHANCE_PERCENT = 4  # % за каждого подходящего соседа с лесом (итог = это * кол-во соседей)
 CLIMATE_JUNGLE_SPREAD_CHANCE_PERCENT = 5  # % за каждого подходящего соседа с джунглями
-
-# ---- Параметры "тектонического сдвига" - рождение нового острова в открытом океане ----
-# Не привязано к игроку - рождается "само", вызывается глобально из onBeginGameTurn.
-TECTONIC_SHIFT_CHANCE_PER_10000 = 100   # шанс в ход (из 10000, т.е. 100 = 1%), что где-то в океане родится остров - минимальный шаг теперь 0.01%, а не 1%
-TECTONIC_ISOLATION_RADIUS = 2          # в этом радиусе не должно быть вообще никакой суши
-TECTONIC_MIN_ISLAND_TILES = 5
-TECTONIC_MAX_ISLAND_TILES = 8
-TECTONIC_PEAK_TILE_COUNT = 0            # ровно столько клеток острова становятся горой
-TECTONIC_HILLS_TILE_COUNT = 3           # ровно столько клеток становятся холмами
-TECTONIC_GRASS_TILE_COUNT = 2           # ровно столько клеток получают террейн "луга", остальные - равнина
-TECTONIC_MIN_FOREST_TILES = 2           # минимум клеток (кроме горы) с лесом - дальше рандомно
-TECTONIC_ISLAND_BONUS_TYPES = ["BONUS_COPPER", "BONUS_IRON", "BONUS_GOLD", "BONUS_SILVER", "BONUS_GEMS", "BONUS_ALUMINUM"]
-TECTONIC_ISLAND_BONUS_COUNT = 2         # сколько разных ресурсов из списка выше появится на самом острове
-# Серебро/самоцветы в реальной игре встречаются и не по "положенному" рельефу
-# (серебро в шахте на равнине, самоцветы на лугах) - для них правила canHaveBonus
-# игнорируем совсем, ставим на любую свободную клетку острова.
-TECTONIC_FORCE_PLACE_BONUS_TYPES = ["BONUS_SILVER", "BONUS_GEMS"]
-TECTONIC_COASTAL_BONUS_TYPES = ["BONUS_FISH", "BONUS_CLAM", "BONUS_CRAB"]  # по 1 каждого на побережье вокруг
-TECTONIC_OCEAN_PICK_ATTEMPTS = 20      # попыток найти достаточно пустое место в океане за проход (техническая)
 
 # Улучшения, при которых клетка точно не может зазеленеть (но может опустыниться)
 CLIMATE_NEVER_GREEN_IMPROVEMENTS = [
@@ -62,29 +42,21 @@ CLIMATE_FOREST_GROWTH_ALLOWED_IMPROVEMENTS = [
     "IMPROVEMENT_CAMP",
 ]
 
-# Кэш индексов клеток суши и воды - считается один раз за сессию (initLandPlotsCache,
-# вызывается из onGameStart/onLoadGame), чтобы не промахиваться по воде/суше каждый раз.
-# Водный кэш нужен тектоническому сдвигу - без него случайный выбор клетки на всю
-# карту тонет в сухих промахах (большая часть карты обычно суша или наоборот).
+# Кэш индексов клеток суши - считается один раз за сессию (initLandPlotsCache,
+# вызывается через GEMapUtils.initCaches из onGameStart/onLoadGame и после
+# глобальных событий, меняющих карту). Водный кэш - в GlobalEvents/GEMapUtils.
 _landPlotIndices = []
-_waterPlotIndices = []
 
 def initLandPlotsCache():
-    global _landPlotIndices, _waterPlotIndices
+    global _landPlotIndices
     mapObj = CyMap()
     totalPlots = mapObj.numPlots()
     iOasis = gc.getInfoTypeForString("FEATURE_OASIS")
 
     _landPlotIndices = []
-    _waterPlotIndices = []
     for i in range(totalPlots):
         plot = mapObj.plotByIndex(i)
         if plot.isWater():
-            # Только чистый глубокий океан - не озеро и без ресурса. Такие клетки
-            # почти всегда достаточно далеко от суши/берега, так что тектонический
-            # сдвиг реже впустую промахивается на проверке изоляции.
-            if not plot.isLake() and plot.getBonusType(-1) == -1:
-                _waterPlotIndices.append(i)
             continue
         if plot.isPeak():
             continue  # горы - террейн под ними климат не меняет, нет смысла проверять
@@ -445,272 +417,3 @@ def processClimateShift():
         if info['jungleSpread']['possible']:
             if gc.getGame().getSorenRandNum(100, "Climate: jungle spread roll") < info['jungleSpread']['chancePercent']:
                 plot.setFeatureType(info['jungleSpread']['featureType'], -1)
-
-def _isOceanSpotIsolated(plot, iRadius):
-    # В этом радиусе не должно быть вообще никакой суши - новый остров должен
-    # появиться в открытом океане, а не слипнуться с чужим берегом.
-    iX = plot.getX()
-    iY = plot.getY()
-    for iDX in range(-iRadius, iRadius + 1):
-        for iDY in range(-iRadius, iRadius + 1):
-            loopPlot = plotXY(iX, iY, iDX, iDY)
-            if not loopPlot or loopPlot.isNone():
-                continue
-            if not loopPlot.isWater():
-                return False
-    return True
-
-def _destroyUnitsOnPlot(plot):
-    # Извержение уничтожает все юниты на клетке, свои и чужие - индексы сдвигаются
-    # при каждой смерти, поэтому всегда берём текущий 0-й юнит, а не идём по range().
-    iSafety = plot.getNumUnits() + 5
-    while plot.getNumUnits() > 0 and iSafety > 0:
-        loopUnit = plot.getUnit(0)
-        loopUnit.kill(False, -1)
-        iSafety -= 1
-
-def _refreshAllFarmsIrrigation():
-    # ЭКСПЕРИМЕНТАЛЬНЫЙ фикс: CvPlot.isIrrigated() - закэшированный флаг (не то
-    # же самое, что живой isFreshWater()), пересчитывается через FAStar-поиск
-    # внутри CvPlot::updateIrrigated(), который вызывается ТОЛЬКО по явным
-    # триггерам типа setImprovementType - а не из-за recalculateAreas() где-то
-    # на другом конце карты. Поэтому ферма у озера может "залипнуть" без
-    # орошения после того, как где-то родился остров. Снимаем и сразу ставим
-    # обратно каждую ферму на карте - это гарантированно вызывает
-    # updateIrrigated()+updateYield() у движка снова, свежими данными.
-    iFarm = gc.getInfoTypeForString("IMPROVEMENT_FARM")
-    mapObj = CyMap()
-    totalPlots = mapObj.numPlots()
-    for i in range(totalPlots):
-        plot = mapObj.plotByIndex(i)
-        if plot.getImprovementType() == iFarm:
-            plot.setImprovementType(-1)
-            plot.setImprovementType(iFarm)
-
-def _pickRandomSubset(listItems, iCount):
-    # Возвращает до iCount случайных ЭЛЕМЕНТОВ без повторов (не индексов) -
-    # используется и для клеток, и для типов ресурсов.
-    listPool = list(listItems)
-    iCount = min(iCount, len(listPool))
-    listPicked = []
-    for i in range(iCount):
-        iIndex = gc.getGame().getSorenRandNum(len(listPool), "Tectonic shift: pick random subset")
-        listPicked.append(listPool[iIndex])
-        del listPool[iIndex]
-    return listPicked
-
-def processTectonicShift():
-    # Не привязано к игроку вообще - вызывается один раз глобально из onBeginGameTurn,
-    # как и processClimateShift. С небольшим шансом где-то в открытом океане,
-    # вдали от любой суши, рождается новый остров.
-    if len(_waterPlotIndices) == 0:
-        return
-
-    if gc.getGame().getSorenRandNum(10000, "Tectonic shift: chance roll") >= TECTONIC_SHIFT_CHANCE_PER_10000:
-        return
-
-    mapObj = CyMap()
-    centerPlot = None
-    for i in range(TECTONIC_OCEAN_PICK_ATTEMPTS):
-        iIndex = _waterPlotIndices[gc.getGame().getSorenRandNum(len(_waterPlotIndices), "Tectonic shift: pick ocean plot")]
-        loopPlot = mapObj.plotByIndex(iIndex)
-        if _isOceanSpotIsolated(loopPlot, TECTONIC_ISOLATION_RADIUS):
-            centerPlot = loopPlot
-            break
-
-    if centerPlot is None:
-        return  # не нашли достаточно пустого места в океане в этот раз - не судьба
-
-    listNeighbors = []
-    for iDX in range(-1, 2):
-        for iDY in range(-1, 2):
-            if iDX == 0 and iDY == 0:
-                continue
-            loopPlot = plotXY(centerPlot.getX(), centerPlot.getY(), iDX, iDY)
-            if loopPlot and not loopPlot.isNone():
-                listNeighbors.append(loopPlot)
-
-    iRange = TECTONIC_MAX_ISLAND_TILES - TECTONIC_MIN_ISLAND_TILES
-    iNumTiles = TECTONIC_MIN_ISLAND_TILES + gc.getGame().getSorenRandNum(iRange + 1, "Tectonic shift: island size")
-    iNumExtra = min(iNumTiles - 1, len(listNeighbors))  # -1, т.к. центр уже в острове
-
-    listIslandPlots = [centerPlot]
-    for i in range(iNumExtra):
-        iPick = gc.getGame().getSorenRandNum(len(listNeighbors), "Tectonic shift: pick island tile")
-        listIslandPlots.append(listNeighbors[iPick])
-        del listNeighbors[iPick]
-
-    # Извержение уничтожает любые юниты (свои и чужие) на клетках, из которых
-    # сейчас будет формироваться остров - до того, как эти клетки станут сушей.
-    for loopPlot in listIslandPlots:
-        _destroyUnitsOnPlot(loopPlot)
-
-    # --- Рельеф: ровно 1 гора, ровно 2 холма, остальное - равнинная суша ("плато") ---
-    listRolePool = list(listIslandPlots)
-
-    listPeakPlots = _pickRandomSubset(listRolePool, TECTONIC_PEAK_TILE_COUNT)
-    for loopPlot in listPeakPlots:
-        listRolePool.remove(loopPlot)
-    peakPlot = None
-    if len(listPeakPlots) > 0:
-        peakPlot = listPeakPlots[0]
-
-    listHillPlots = _pickRandomSubset(listRolePool, TECTONIC_HILLS_TILE_COUNT)
-    for loopPlot in listHillPlots:
-        listRolePool.remove(loopPlot)
-
-    listFlatPlots = listRolePool  # всё, что осталось после горы и холмов
-
-    # bRecalculate=False на каждой отдельной клетке - иначе CvPlot::setPlotType
-    # сам решает (по числу разных областей среди 8 соседей), что нужен полный
-    # CyMap.recalculateAreas() по ВСЕЙ карте, и может дёргать его несколько раз
-    # подряд пока остров собирается по одной клетке. Это разом пересчитывает
-    # Area у всех озёр на карте и, похоже, портит кэш урожая у ферм с орошением
-    # от озера (сама isFreshWater() всё ещё живая и верная - поэтому в тултипе
-    # видно правильное число, а на клетке и в росте города - старое закэшированное).
-    # Правильный паттерн (так и подписан в самом API) - выставить все клетки без
-    # пересчёта, а затем вызвать recalculateAreas() самим, ровно один раз.
-    if peakPlot is not None:
-        peakPlot.setPlotType(PlotTypes.PLOT_PEAK, False, True)
-    for loopPlot in listHillPlots:
-        loopPlot.setPlotType(PlotTypes.PLOT_HILLS, False, True)
-    for loopPlot in listFlatPlots:
-        loopPlot.setPlotType(PlotTypes.PLOT_LAND, False, True)
-
-    CyMap().recalculateAreas()
-
-    # bRecalculate=True у setPlotType выше заодно превращал бы соседний океан в
-    # мелководье/побережье сам - раз мы это пропустили, красим его сами явно,
-    # той же клеткой, что движок использовал бы (SHALLOW_WATER_TERRAIN).
-    iCoastTerrain = gc.getDefineINT("SHALLOW_WATER_TERRAIN")
-    listCoastalCandidates = []
-    setSeenCoords = set()
-    for loopPlot in listIslandPlots:
-        for iDX in range(-1, 2):
-            for iDY in range(-1, 2):
-                if iDX == 0 and iDY == 0:
-                    continue
-                neighborPlot = plotXY(loopPlot.getX(), loopPlot.getY(), iDX, iDY)
-                if not neighborPlot or neighborPlot.isNone() or not neighborPlot.isWater():
-                    continue
-                coordKey = (neighborPlot.getX(), neighborPlot.getY())
-                if coordKey in setSeenCoords:
-                    continue
-                setSeenCoords.add(coordKey)
-                listCoastalCandidates.append(neighborPlot)
-                neighborPlot.setTerrainType(iCoastTerrain, True, True)
-
-    # --- Террейн: ровно 2 луга, остальное равнина - независимо от рельефа выше,
-    # то есть и холм, и гора могут оказаться на лугах, и наоборот. ---
-    iGrass = gc.getInfoTypeForString("TERRAIN_GRASS")
-    iPlains = gc.getInfoTypeForString("TERRAIN_PLAINS")
-
-    listGrassPlots = _pickRandomSubset(listIslandPlots, TECTONIC_GRASS_TILE_COUNT)
-    for loopPlot in listIslandPlots:
-        if loopPlot in listGrassPlots:
-            loopPlot.setTerrainType(iGrass, True, True)
-        else:
-            loopPlot.setTerrainType(iPlains, True, True)
-
-    # --- Полезные ископаемые на самом острове - СНАЧАЛА, пока свободны все клетки,
-    # включая оба холма (золоту/алюминию нужен именно холм, а лес их не трогал бы,
-    # но порядок "ресурсы раньше леса" забирает свободные холмы наверняка).
-    # Список типов перемешивается и пробуется по одному, пока не наберётся нужное
-    # количество успехов - некоторые типы (серебро/самоцветы) физически не могут
-    # встать на нашем острове (нужны тундра/джунгли, которых тут не бывает), и без
-    # повторных попыток это тихо "съедало" один из двух слотов ни с чем.
-    listUsedForBonus = []
-    listShuffledIslandBonuses = _pickRandomSubset(TECTONIC_ISLAND_BONUS_TYPES, len(TECTONIC_ISLAND_BONUS_TYPES))
-    iIslandBonusesPlaced = 0
-    for szBonusType in listShuffledIslandBonuses:
-        if iIslandBonusesPlaced >= TECTONIC_ISLAND_BONUS_COUNT:
-            break
-        iBonus = gc.getInfoTypeForString(szBonusType)
-        listCandidates = list(listIslandPlots)
-        while len(listCandidates) > 0:
-            iPick = gc.getGame().getSorenRandNum(len(listCandidates), "Tectonic shift: pick island bonus tile")
-            bonusPlot = listCandidates[iPick]
-            del listCandidates[iPick]
-            if bonusPlot.getBonusType(-1) != -1:
-                continue
-            bForcePlace = szBonusType in TECTONIC_FORCE_PLACE_BONUS_TYPES
-            if bForcePlace or bonusPlot.canHaveBonus(iBonus, False):
-                bonusPlot.setBonusType(iBonus)
-                listUsedForBonus.append(bonusPlot)
-                iIslandBonusesPlaced += 1
-                break
-
-    # --- Лес: минимум TECTONIC_MIN_FOREST_TILES клеток, дальше рандомно. Гора и
-    # клетки, уже занятые полезным ископаемым, в список кандидатов не идут. ---
-    iForest = gc.getInfoTypeForString("FEATURE_FOREST")
-    listForestCandidates = []
-    for loopPlot in listIslandPlots:
-        if loopPlot is peakPlot:
-            continue
-        if loopPlot in listUsedForBonus:
-            continue
-        if loopPlot.canHaveFeature(iForest):
-            listForestCandidates.append(loopPlot)
-
-    if len(listForestCandidates) > 0:
-        iMinForest = min(TECTONIC_MIN_FOREST_TILES, len(listForestCandidates))
-        iForestRange = len(listForestCandidates) - iMinForest
-        iNumForest = iMinForest
-        if iForestRange > 0:
-            iNumForest += gc.getGame().getSorenRandNum(iForestRange + 1, "Tectonic shift: forest tile count")
-
-        listForestPlots = _pickRandomSubset(listForestCandidates, iNumForest)
-        for loopPlot in listForestPlots:
-            loopPlot.setFeatureType(iForest, -1)
-
-    # --- Морские ресурсы на побережье вокруг острова: рыба/моллюск/краб (список
-    # listCoastalCandidates уже построен и покрашен в побережье выше). Краб и
-    # моллюск требуют почти противоположные широты (40-90 и 0-50) - на многих
-    # островах один из них физически не появится, это не баг, так устроены
-    # ванильные ресурсы. Пробуем все три, оставляем что получилось. ---
-
-    # Если краб/моллюск не встал (чаще всего - широта не подошла), ставим на его
-    # место ещё одну рыбу, чтобы остров не остался совсем без морских ресурсов.
-    iFish = gc.getInfoTypeForString("BONUS_FISH")
-    iNumExtraFish = 0
-
-    listShuffledCoastalBonuses = _pickRandomSubset(TECTONIC_COASTAL_BONUS_TYPES, len(TECTONIC_COASTAL_BONUS_TYPES))
-    for szBonusType in listShuffledCoastalBonuses:
-        iBonus = gc.getInfoTypeForString(szBonusType)
-        bPlaced = False
-        listCandidates = list(listCoastalCandidates)
-        while len(listCandidates) > 0:
-            iPick = gc.getGame().getSorenRandNum(len(listCandidates), "Tectonic shift: pick coastal bonus tile")
-            bonusPlot = listCandidates[iPick]
-            del listCandidates[iPick]
-            if bonusPlot.getBonusType(-1) == -1 and bonusPlot.canHaveBonus(iBonus, False):
-                bonusPlot.setBonusType(iBonus)
-                bPlaced = True
-                break
-
-        if not bPlaced and szBonusType != "BONUS_FISH":
-            iNumExtraFish += 1
-
-    for i in range(iNumExtraFish):
-        listCandidates = list(listCoastalCandidates)
-        while len(listCandidates) > 0:
-            iPick = gc.getGame().getSorenRandNum(len(listCandidates), "Tectonic shift: pick extra fish tile")
-            bonusPlot = listCandidates[iPick]
-            del listCandidates[iPick]
-            if bonusPlot.getBonusType(-1) == -1 and bonusPlot.canHaveBonus(iFish, False):
-                bonusPlot.setBonusType(iFish)
-                break
-
-    # Новые клетки суши должны попасть в кэш, иначе климат-автомат их не увидит
-    initLandPlotsCache()
-
-    _refreshAllFarmsIrrigation()
-
-    # --- Сообщение всем живым игрокам, а не только тому, на чьём ходу выпал бросок ---
-    szMessage = localText.getText("TXT_KEY_TECTONIC_SHIFT_ISLAND_FORMED", ())
-    for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
-        loopPlayer = gc.getPlayer(iPlayer)
-        if loopPlayer.isAlive():
-            CyInterface().addMessage(iPlayer, False, gc.getEVENT_MESSAGE_TIME(), szMessage, "",
-                InterfaceMessageTypes.MESSAGE_TYPE_INFO, None, gc.getInfoTypeForString("COLOR_WHITE"),
-                centerPlot.getX(), centerPlot.getY(), True, True)
