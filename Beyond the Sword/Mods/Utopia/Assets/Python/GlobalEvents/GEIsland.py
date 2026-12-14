@@ -9,7 +9,7 @@ gc = CyGlobalContext()
 
 EVENT_ID = "TECTONIC_ISLAND"
 NAME_KEY = "TXT_KEY_GLOBAL_EVENT_NAME_ISLAND"
-CHANCE_PER_10000 = 100                  # шанс в ход (из 10000, т.е. 100 = 1%)
+CHANCE_PER_10000 = 150                  # шанс в ход (из 10000, т.е. 100 = 1%)
 MIN_TURN = 0
 COOLDOWN_TURNS = 0
 MAX_COUNT = -1

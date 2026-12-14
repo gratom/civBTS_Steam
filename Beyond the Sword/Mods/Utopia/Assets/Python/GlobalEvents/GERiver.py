@@ -23,14 +23,14 @@ gc = CyGlobalContext()
 
 EVENT_ID = "NEW_RIVER"
 NAME_KEY = "TXT_KEY_GLOBAL_EVENT_NAME_RIVER"
-CHANCE_PER_10000 = 100                  # шанс в ход (из 10000, т.е. 100 = 1%)
+CHANCE_PER_10000 = 200                  # шанс в ход (из 10000, т.е. 100 = 1%)
 MIN_TURN = 0
 COOLDOWN_TURNS = 0
 MAX_COUNT = -1
 
 # ---- Параметры реки ----
 RIVER_MIN_EDGES = 3                     # минимальная длина реки в гранях
-RIVER_MAX_EDGES = 6                     # максимальная длина реки в гранях
+RIVER_MAX_EDGES = 10                     # максимальная длина реки в гранях
 RIVER_INITIAL_EDGES = 2                 # сколько граней появляется сразу, в ход события
 RIVER_EDGES_PER_TURN = 1                # сколько граней дорастает каждый следующий ход
 RIVER_AVOID_PEAKS = True                # не вести реку вдоль гор
