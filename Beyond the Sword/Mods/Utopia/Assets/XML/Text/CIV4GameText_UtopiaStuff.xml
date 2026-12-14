@@ -700,4 +700,31 @@
 		</Russian>
 		<English>The river has overflowed its banks! The water washed away roads and buildings, but the silt has fertilized the land.</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_TORTUGA</Tag>
+		<Russian>
+			<Text>&#210;&#238;&#240;&#242;&#243;&#227;&#224;&#32;&#40;&#238;&#241;&#242;&#240;&#238;&#226;&#32;&#239;&#232;&#240;&#224;&#242;&#238;&#226;&#41;</Text>
+			<Gender>Female</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Tortuga (pirate island)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_TORTUGA_CITY_NAME</Tag>
+		<Russian>
+			<Text>&#210;&#238;&#240;&#242;&#243;&#227;&#224;</Text>
+			<Gender>Female</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Tortuga</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_TORTUGA_FOUNDED</Tag>
+		<Russian>
+			<Text>&#207;&#238;&#32;&#241;&#235;&#243;&#245;&#224;&#236;&#44;&#32;&#239;&#232;&#240;&#224;&#242;&#251;&#32;&#238;&#225;&#238;&#241;&#237;&#238;&#226;&#224;&#235;&#232;&#241;&#252;&#32;&#237;&#224;&#32;&#228;&#224;&#235;&#184;&#234;&#232;&#245;&#32;&#238;&#241;&#242;&#240;&#238;&#226;&#224;&#245;&#32;&#232;&#32;&#241;&#238;&#231;&#228;&#224;&#235;&#232;&#32;&#227;&#238;&#240;&#238;&#228;&#32;&#210;&#238;&#240;&#242;&#243;&#227;&#224;&#33;&#32;&#206;&#239;&#224;&#241;&#224;&#233;&#242;&#229;&#241;&#252;&#32;&#237;&#224;&#239;&#224;&#228;&#229;&#237;&#232;&#233;&#32;&#241;&#32;&#236;&#238;&#240;&#255;&#46;</Text>
+			<Gender>Female</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Rumor has it that pirates have settled on distant islands and founded the city of Tortuga! Beware of attacks from the sea.</English>
+	</TEXT>
 </Civ4GameText>

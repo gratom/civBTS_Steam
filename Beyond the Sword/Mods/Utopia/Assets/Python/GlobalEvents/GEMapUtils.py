@@ -227,6 +227,13 @@ def isOceanSpotIsolated(plot, iRadius):
                 return False
     return True
 
+def isAwayFromPoles(plot, iMargin, iRadius):
+    # Между краем фигуры радиусом iRadius вокруг клетки и верхним/нижним краем карты
+    # (там обычно полярные льды) - не меньше iMargin рядов клеток
+    iY = plot.getY()
+    iLastRow = CyMap().getGridHeight() - 1
+    return (iY - iRadius >= iMargin) and (iLastRow - (iY + iRadius) >= iMargin)
+
 def destroyUnitsOnPlot(plot):
     # Индексы сдвигаются при каждой смерти - всегда берём текущий 0-й юнит
     iSafety = plot.getNumUnits() + 5
@@ -257,17 +264,23 @@ def resetLastNotifyXY():
     global _lastNotifyXY
     _lastNotifyXY = None
 
-def notifyAllPlayers(szTextKey, iX, iY):
-    # Сообщение всем живым игрокам, со стрелкой на место события
+def notifyAllPlayers(szTextKey, iX, iY, bShowLocation=True):
+    # Сообщение всем живым игрокам, со стрелкой на место события. bShowLocation=False -
+    # только текст, место не выдаётся (меню тестирования всё равно наведёт туда камеру).
     global _lastNotifyXY
     _lastNotifyXY = (iX, iY)
     szMessage = localText.getText(szTextKey, ())
+    iMsgX = iX
+    iMsgY = iY
+    if not bShowLocation:
+        iMsgX = -1
+        iMsgY = -1
     for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
         loopPlayer = gc.getPlayer(iPlayer)
         if loopPlayer.isAlive():
             CyInterface().addMessage(iPlayer, False, gc.getEVENT_MESSAGE_TIME(), szMessage, "",
                 InterfaceMessageTypes.MESSAGE_TYPE_INFO, None, gc.getInfoTypeForString("COLOR_WHITE"),
-                iX, iY, True, True)
+                iMsgX, iMsgY, bShowLocation, bShowLocation)
 
 def debugMessage(szText):
     # Сообщение меню тестирования - только активному игроку

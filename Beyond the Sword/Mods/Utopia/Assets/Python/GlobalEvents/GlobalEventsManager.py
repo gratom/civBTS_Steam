@@ -15,6 +15,8 @@
 ##   MIN_TURN            - (необязательно) не раньше этого хода, по умолчанию 0
 ##   COOLDOWN_TURNS      - (необязательно) минимум ходов между срабатываниями, по умолчанию 0
 ##   MAX_COUNT           - (необязательно) максимум срабатываний за игру, -1 = без лимита
+##   canHappen()         - (необязательно) общие условия мира (технологии и т.п.); False -
+##                         событие в этот ход даже не бросается. Меню тестирования их не проверяет.
 ##   findSite(forcedPlot) -> site или None. forcedPlot - клетка из отладки, иначе None.
 ##                           site - что угодно сохраняемое pickle (числа, кортежи, списки).
 ##   apply(site)          -> состояние многоходового события или None, если всё сделано сразу
@@ -38,6 +40,7 @@ import GEIsland
 import GERiver
 import GERift
 import GEFlood
+import GETortuga
 import GEResourceDiscovery
 
 gc = CyGlobalContext()
@@ -51,6 +54,7 @@ EVENTS = [
     GERiver,
     GERift,
     GEFlood,
+    GETortuga,
 ]
 
 # Фоновые процессы - работают каждый ход, без броска "события" и без лимита "одно за ход".
@@ -96,6 +100,8 @@ def _isAllowed(event, record, iGameTurn):
         return False
     iCooldown = getattr(event, "COOLDOWN_TURNS", 0)
     if record["lastTurn"] >= 0 and iGameTurn - record["lastTurn"] < iCooldown:
+        return False
+    if hasattr(event, "canHappen") and not event.canHappen():
         return False
     return True
 
