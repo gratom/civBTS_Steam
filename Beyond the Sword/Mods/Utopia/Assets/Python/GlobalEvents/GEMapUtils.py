@@ -92,6 +92,86 @@ def initCoastalLandCache():
 def getCoastalLandPlotIndices():
     return _coastalLandPlotIndices
 
+# Кэш речных систем. Река - все речные грани, соединённые через общие вершины сетки
+# (притоки - часть той же реки). Для каждой реки - список (x, y) клеток, у которых хотя
+# бы одна СТОРОНА идёт по этой реке (касание углом не считается). Здесь выбирает реку
+# разлив (GEFlood). Пересобирается в onMapChanged - туда приходят все, кто меняет реки.
+#
+# Геометрия (как в GERiver): вершина (x, y) - юго-восточный угол клетки (x, y), север = y+1.
+#   NOfRiver клетки P(x, y) - её южная сторона: вершины (x-1, y) и (x, y), по бокам P и (x, y-1).
+#   WOfRiver клетки P(x, y) - её восточная сторона: вершины (x, y) и (x, y+1), по бокам P и (x+1, y).
+_rivers = []
+
+def _vertexKey(iX, iY, iDX, iDY):
+    # Вершина со сдвигом, с учётом сворачивания карты; у края карты - просто сырые координаты
+    loopPlot = getPlot(iX, iY, iDX, iDY)
+    if loopPlot is None:
+        return ("edge", iX + iDX, iY + iDY)
+    return (loopPlot.getX(), loopPlot.getY())
+
+def _ufFind(dictParent, key):
+    # Корень множества (с укорочением пути) - союз-поиск для склейки вершин в реки
+    root = key
+    while dictParent[root] != root:
+        root = dictParent[root]
+    while dictParent[key] != root:
+        nextKey = dictParent[key]
+        dictParent[key] = root
+        key = nextKey
+    return root
+
+def initRiverCache():
+    global _rivers
+    mapObj = CyMap()
+    listEdges = []      # (вершина1, вершина2, [боковые клетки (x, y)])
+    for i in range(mapObj.numPlots()):
+        plot = mapObj.plotByIndex(i)
+        iX = plot.getX()
+        iY = plot.getY()
+        if plot.isNOfRiver():
+            listFlanks = [(iX, iY)]
+            southPlot = getPlot(iX, iY, 0, -1)
+            if southPlot is not None:
+                listFlanks.append((southPlot.getX(), southPlot.getY()))
+            listEdges.append((_vertexKey(iX, iY, -1, 0), _vertexKey(iX, iY, 0, 0), listFlanks))
+        if plot.isWOfRiver():
+            listFlanks = [(iX, iY)]
+            eastPlot = getPlot(iX, iY, 1, 0)
+            if eastPlot is not None:
+                listFlanks.append((eastPlot.getX(), eastPlot.getY()))
+            listEdges.append((_vertexKey(iX, iY, 0, 0), _vertexKey(iX, iY, 0, 1), listFlanks))
+
+    dictParent = {}
+    for (v1, v2, listFlanks) in listEdges:
+        if not dictParent.has_key(v1):
+            dictParent[v1] = v1
+        if not dictParent.has_key(v2):
+            dictParent[v2] = v2
+        r1 = _ufFind(dictParent, v1)
+        r2 = _ufFind(dictParent, v2)
+        if r1 != r2:
+            dictParent[r1] = r2
+
+    # Реки в порядке первой встреченной грани - порядок одинаков у всех игроков
+    dictRiverIndex = {}
+    _rivers = []
+    listSeen = []
+    for (v1, v2, listFlanks) in listEdges:
+        root = _ufFind(dictParent, v1)
+        if not dictRiverIndex.has_key(root):
+            dictRiverIndex[root] = len(_rivers)
+            _rivers.append([])
+            listSeen.append({})
+        iRiver = dictRiverIndex[root]
+        for coord in listFlanks:
+            if not listSeen[iRiver].has_key(coord):
+                listSeen[iRiver][coord] = True
+                _rivers[iRiver].append(coord)
+
+def getRivers():
+    # [[(x, y), ...], ...] - клетки у каждой речной системы (могут быть и вода - фильтрует потребитель)
+    return _rivers
+
 def getLandPlotIndices():
     # Суша без гор и оазисов - тот же кэш, что у климата
     return ClimatManager._landPlotIndices
@@ -103,6 +183,7 @@ def initCaches():
     initCoastCache()
     initSeaCache()
     initCoastalLandCache()
+    initRiverCache()
 
 def onMapChanged():
     # После любого изменения рельефа/рек: пересобрать кэши и починить орошение ферм

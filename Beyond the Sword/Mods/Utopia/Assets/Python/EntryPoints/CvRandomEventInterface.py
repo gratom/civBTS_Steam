@@ -654,39 +654,6 @@ def applyBigTornado(argsList):
 			if gc.getGame().getSorenRandNum(100, "Big Tornado: continue roll") >= 50:
 				break
 
-######## FLOOD ###########
-
-def canTriggerFlood(argsList):
-	kTriggeredData = argsList[0]
-
-	plot = gc.getMap().plot(kTriggeredData.iPlotX, kTriggeredData.iPlotY)
-	if plot.isNone():
-		return false
-
-	return plot.isRiver()
-
-def applyFlood(argsList):
-	# 35% соседних (из 9: сама клетка + 8 соседей) речных клеток размывает -
-	# улучшение гибнет (если есть), но ил после паводка даёт +1 еды.
-	iEvent = argsList[0]
-	kTriggeredData = argsList[1]
-
-	listRiverPlots = []
-	for iDX in range(-1, 2):
-		for iDY in range(-1, 2):
-			loopPlot = plotXY(kTriggeredData.iPlotX, kTriggeredData.iPlotY, iDX, iDY)
-			if loopPlot and not loopPlot.isNone() and loopPlot.isRiver():
-				listRiverPlots.append(loopPlot)
-
-	for loopPlot in listRiverPlots:
-		if gc.getGame().getSorenRandNum(100, "Flood: tile affected roll") < 35:
-			iImprovement = loopPlot.getImprovementType()
-			if iImprovement != -1:
-				szBuffer = localText.getText("TXT_KEY_EVENT_CITY_IMPROVEMENT_DESTROYED", (gc.getImprovementInfo(iImprovement).getTextKey(), ))
-				CyInterface().addMessage(kTriggeredData.ePlayer, false, gc.getEVENT_MESSAGE_TIME(), szBuffer, "AS2D_BOMBARDED", InterfaceMessageTypes.MESSAGE_TYPE_INFO, gc.getImprovementInfo(iImprovement).getButton(), gc.getInfoTypeForString("COLOR_RED"), loopPlot.getX(), loopPlot.getY(), true, true)
-				loopPlot.setImprovementType(-1)
-			_addPlotFoodYield(loopPlot.getX(), loopPlot.getY(), 1)
-
 ######## HURRICANE ###########
 
 def canTriggerHurricaneCity(argsList):

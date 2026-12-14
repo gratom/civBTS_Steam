@@ -242,21 +242,6 @@
 		<English>The tornado has carved a path of destruction</English>
 	</TEXT>
 	<TEXT>
-		<Tag>TXT_KEY_EVENTTRIGGER_FLOOD</Tag>
-		<Russian>&#205;&#224;&#32;&#240;&#229;&#234;&#229;&#32;&#237;&#224;&#247;&#224;&#235;&#238;&#241;&#252;&#32;&#241;&#232;&#235;&#252;&#237;&#238;&#229;&#32;&#237;&#224;&#226;&#238;&#228;&#237;&#229;&#237;&#232;&#229;&#33;</Russian>
-		<English>A great flood has struck the river!</English>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_EVENT_TRIGGER_FLOOD</Tag>
-		<Russian>&#205;&#224;&#32;&#240;&#229;&#234;&#229;&#32;&#237;&#224;&#247;&#224;&#235;&#238;&#241;&#252;&#32;&#241;&#232;&#235;&#252;&#237;&#238;&#229;&#32;&#237;&#224;&#226;&#238;&#228;&#237;&#229;&#237;&#232;&#229;&#33;</Russian>
-		<English>Swollen by heavy rains, the river has burst its banks.</English>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_EVENT_FLOOD</Tag>
-		<Russian>&#208;&#229;&#234;&#224;&#32;&#231;&#224;&#242;&#238;&#239;&#232;&#235;&#224;&#32;&#239;&#240;&#232;&#235;&#229;&#227;&#224;&#254;&#249;&#232;&#229;&#32;&#231;&#229;&#236;&#235;&#232;&#44;&#32;&#238;&#241;&#242;&#224;&#226;&#232;&#226;&#32;&#239;&#238;&#241;&#235;&#229;&#32;&#241;&#229;&#225;&#255;&#32;&#239;&#235;&#238;&#228;&#238;&#240;&#238;&#228;&#237;&#251;&#233;&#32;&#232;&#235;&#46;</Russian>
-		<English>The river has flooded nearby land, leaving fertile silt behind</English>
-	</TEXT>
-	<TEXT>
 		<Tag>TXT_KEY_BUILDING_RAILWAY_STATION</Tag>
 		<Russian>
 			<Text>&#194;&#238;&#234;&#231;&#224;&#235;</Text>
@@ -696,5 +681,23 @@
 			<Plural>0</Plural>
 		</Russian>
 		<English>An earthquake! Part of the land has sunk beneath the waves, and the sea has carved a new bay.</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_FLOOD</Tag>
+		<Russian>
+			<Text>&#208;&#224;&#231;&#235;&#232;&#226;&#32;&#240;&#229;&#234;&#232;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>River flood</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_FLOOD_HAPPENED</Tag>
+		<Russian>
+			<Text>&#208;&#229;&#234;&#224;&#32;&#226;&#251;&#248;&#235;&#224;&#32;&#232;&#231;&#32;&#225;&#229;&#240;&#229;&#227;&#238;&#226;&#33;&#32;&#194;&#238;&#228;&#224;&#32;&#241;&#236;&#251;&#235;&#224;&#32;&#228;&#238;&#240;&#238;&#227;&#232;&#32;&#232;&#32;&#239;&#238;&#241;&#242;&#240;&#238;&#233;&#234;&#232;&#44;&#32;&#237;&#238;&#32;&#232;&#235;&#32;&#243;&#228;&#238;&#225;&#240;&#232;&#235;&#32;&#231;&#229;&#236;&#235;&#254;&#46;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>The river has overflowed its banks! The water washed away roads and buildings, but the silt has fertilized the land.</English>
 	</TEXT>
 </Civ4GameText>

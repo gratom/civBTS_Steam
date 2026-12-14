@@ -37,6 +37,7 @@ import GEMapUtils
 import GEIsland
 import GERiver
 import GERift
+import GEFlood
 import GEResourceDiscovery
 
 gc = CyGlobalContext()
@@ -49,6 +50,7 @@ EVENTS = [
     GEIsland,
     GERiver,
     GERift,
+    GEFlood,
 ]
 
 # Фоновые процессы - работают каждый ход, без броска "события" и без лимита "одно за ход".
