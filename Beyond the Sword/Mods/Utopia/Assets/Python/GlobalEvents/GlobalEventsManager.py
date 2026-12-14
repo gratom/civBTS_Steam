@@ -36,6 +36,7 @@ import ModGameData
 import GEMapUtils
 import GEIsland
 import GERiver
+import GERift
 import GEResourceDiscovery
 
 gc = CyGlobalContext()
@@ -47,6 +48,7 @@ SAVE_KEY = "globalEvents"
 EVENTS = [
     GEIsland,
     GERiver,
+    GERift,
 ]
 
 # Фоновые процессы - работают каждый ход, без броска "события" и без лимита "одно за ход".

@@ -76,6 +76,22 @@ def initSeaCache():
 def getSeaPlotIndices():
     return _seaPlotIndices
 
+# Кэш индексов береговой суши - суша рядом с морем (не озером), по isCoastalLand().
+# Здесь ищут место для разлома (GERift); размер материка проверяет само событие.
+_coastalLandPlotIndices = []
+
+def initCoastalLandCache():
+    global _coastalLandPlotIndices
+    mapObj = CyMap()
+    _coastalLandPlotIndices = []
+    for i in range(mapObj.numPlots()):
+        plot = mapObj.plotByIndex(i)
+        if not plot.isWater() and plot.isCoastalLand():
+            _coastalLandPlotIndices.append(i)
+
+def getCoastalLandPlotIndices():
+    return _coastalLandPlotIndices
+
 def getLandPlotIndices():
     # Суша без гор и оазисов - тот же кэш, что у климата
     return ClimatManager._landPlotIndices
@@ -86,6 +102,7 @@ def initCaches():
     initWaterCache()
     initCoastCache()
     initSeaCache()
+    initCoastalLandCache()
 
 def onMapChanged():
     # После любого изменения рельефа/рек: пересобрать кэши и починить орошение ферм

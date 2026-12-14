@@ -679,4 +679,22 @@
 		</Russian>
 		<English>Forest (winter)</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_NAME_RIFT</Tag>
+		<Russian>
+			<Text>&#208;&#224;&#231;&#235;&#238;&#236;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>Rift</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_GLOBAL_EVENT_RIFT_FORMED</Tag>
+		<Russian>
+			<Text>&#199;&#229;&#236;&#235;&#229;&#242;&#240;&#255;&#241;&#229;&#237;&#232;&#229;&#33;&#32;&#215;&#224;&#241;&#242;&#252;&#32;&#241;&#243;&#248;&#232;&#32;&#243;&#248;&#235;&#224;&#32;&#239;&#238;&#228;&#32;&#226;&#238;&#228;&#243;&#44;&#32;&#232;&#32;&#236;&#238;&#240;&#229;&#32;&#239;&#240;&#238;&#235;&#238;&#230;&#232;&#235;&#238;&#32;&#237;&#238;&#226;&#251;&#233;&#32;&#231;&#224;&#235;&#232;&#226;&#46;</Text>
+			<Gender>Male</Gender>
+			<Plural>0</Plural>
+		</Russian>
+		<English>An earthquake! Part of the land has sunk beneath the waves, and the sea has carved a new bay.</English>
+	</TEXT>
 </Civ4GameText>
