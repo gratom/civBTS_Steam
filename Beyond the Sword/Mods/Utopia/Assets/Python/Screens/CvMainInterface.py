@@ -40,7 +40,8 @@ def calculatePlayerNetScience(ePlayer):
 		iTotal += pCity.GetCy().getCommerceRate(CommerceTypes.COMMERCE_RESEARCH)
 	return iTotal
 
-ESP_COMPARE_EVEN_THRESHOLD_PERCENT = 3	# |delta| below this counts as "about even" - shown white, no sign
+ESP_COMPARE_EVEN_THRESHOLD_PERCENT = 3		# |delta| below this counts as "about even" - shown white, no sign
+ESP_COMPARE_RATIO_THRESHOLD_PERCENT = 100	# |delta| at/above this (one side more than double the other) switches to an "xN.N" multiplier instead of a percent
 ESP_COMPARE_COLOR_AHEAD = u"<color=255,80,80,255>"	# they have notably more than us
 ESP_COMPARE_COLOR_BEHIND = u"<color=80,220,80,255>"	# they have notably less than us
 ESP_COMPARE_COLOR_EVEN = u"<color=255,255,255,255>"
@@ -56,20 +57,24 @@ def colorSpan(szText, szColorTag):
 	return szColorTag + szText + u"</color>"
 
 def formatEspComparison(iTheirValue, iOurValue, szBaseColorTag):
-	"""Builds 'their|our (<sign><delta>%)' for the espionage scoreboard line.
+	"""Builds 'their|our (<sign><delta>%)' or 'their|our (xN.N)' for the espionage scoreboard line.
 
-	The percent is how far their value deviates from ours ((their-our)/our),
-	not a their/our ratio - colored red with '>' when they're ahead by at
-	least ESP_COMPARE_EVEN_THRESHOLD_PERCENT, green with '<' when they're
-	behind by at least that much, otherwise white with no sign. Only the
-	sign+percent gets the direction color; the rest uses szBaseColorTag
-	(the player's own color) - each piece is its own flat colorSpan, never
-	nested, see colorSpan().
+	The percent is our value vs theirs, based on whichever of the two is
+	smaller (so "our 235 vs their 31" reads as a big "x7.6", not as a
+	same-side-always "-87%" against our own total) - green with '+' when
+	we're ahead by at least ESP_COMPARE_EVEN_THRESHOLD_PERCENT, red with '-'
+	when we're behind by at least that much, otherwise white with no sign.
+	Once the gap reaches ESP_COMPARE_RATIO_THRESHOLD_PERCENT (one side at
+	least double the other) we switch from a percent to an "xN.N" multiplier
+	instead, so the number doesn't balloon into the hundreds/thousands; the
+	multiplier has no +/- sign of its own, direction is color-only there.
+	Only the sign/number itself gets the direction color; the rest uses
+	szBaseColorTag (the player's own color) - each piece is its own flat
+	colorSpan, never nested, see colorSpan().
 	"""
-	if (iOurValue > 0):
-		iDeltaPercent = ((iTheirValue - iOurValue) * 100) / iOurValue
-	else:
-		iDeltaPercent = 0
+	iSmaller = min(iTheirValue, iOurValue)
+	iBase = max(iSmaller, 1)	# defend against divide-by-zero when one side has nothing yet
+	iDeltaPercent = ((iOurValue - iTheirValue) * 100) / iBase
 
 	if (iDeltaPercent < 0):
 		iAbsDeltaPercent = -iDeltaPercent
@@ -78,23 +83,28 @@ def formatEspComparison(iTheirValue, iOurValue, szBaseColorTag):
 
 	if (iAbsDeltaPercent < ESP_COMPARE_EVEN_THRESHOLD_PERCENT):
 		szColor = ESP_COMPARE_COLOR_EVEN
-		szSign = u""
-	elif (iDeltaPercent > 0):
-		# They're ahead of us (our disadvantage) - red with "-".
-		szColor = ESP_COMPARE_COLOR_AHEAD
-		szSign = u"-"
+		szNumber = u"%d%%" %(iAbsDeltaPercent,)
 	else:
-		# They're behind us (our advantage) - green with "+". Using "+"/"-"
-		# rather than "</>": a literal '<' makes the markup parser think a
-		# new tag is starting and corrupts everything after it (confirmed by
-		# screenshot: '>' alone renders fine, '<' doesn't). The sign here
-		# reads as "our" advantage/disadvantage, not the sign of the raw
-		# their-vs-our delta.
-		szColor = ESP_COMPARE_COLOR_BEHIND
-		szSign = u"+"
+		if (iDeltaPercent > 0):
+			# We're ahead (our advantage) - green with "+".
+			szColor = ESP_COMPARE_COLOR_BEHIND
+		else:
+			# They're ahead (our disadvantage) - red with "-". Using "+"/"-"
+			# rather than "</>": a literal '<' makes the markup parser think
+			# a new tag is starting and corrupts everything after it
+			# (confirmed by screenshot: '>' alone renders fine, '<' doesn't).
+			szColor = ESP_COMPARE_COLOR_AHEAD
+
+		if (iAbsDeltaPercent >= ESP_COMPARE_RATIO_THRESHOLD_PERCENT):
+			fRatio = float(max(iTheirValue, iOurValue)) / float(iBase)
+			szNumber = u"x%.1f" %(fRatio,)
+		elif (iDeltaPercent > 0):
+			szNumber = u"+%d%%" %(iAbsDeltaPercent,)
+		else:
+			szNumber = u"-%d%%" %(iAbsDeltaPercent,)
 
 	return (colorSpan(u"%d|%d (" %(iTheirValue, iOurValue), szBaseColorTag) +
-		colorSpan(u"%s%d%%" %(szSign, iAbsDeltaPercent), szColor) +
+		colorSpan(szNumber, szColor) +
 		colorSpan(u")", szBaseColorTag))
 
 g_NumEmphasizeInfos = 0
@@ -3004,7 +3014,15 @@ class CvMainInterface:
 											if (gc.getTeam(eTeam).getEspionagePointsAgainstTeam(gc.getGame().getActiveTeam()) < gc.getTeam(gc.getGame().getActiveTeam()).getEspionagePointsAgainstTeam(eTeam)):
 												szTempBuffer = u"%c" %(gc.getCommerceInfo(CommerceTypes.COMMERCE_ESPIONAGE).getChar())
 												szBuffer = szBuffer + szTempBuffer
-										
+
+											# EP/turn each side is actively spending against the other - "how hard
+											# are they spying on me right now", not the accumulated EP totals
+											# (those are already visible via the native hover tooltip on the name).
+											iTheirEspSpending = gc.getPlayer(ePlayer).getEspionageSpending(gc.getGame().getActiveTeam())
+											iOurEspSpending = gc.getPlayer(gc.getGame().getActivePlayer()).getEspionageSpending(eTeam)
+											szTempBuffer = u"  %c%d|%d" %(gc.getCommerceInfo(CommerceTypes.COMMERCE_ESPIONAGE).getChar(), iTheirEspSpending, iOurEspSpending)
+											szBuffer = szBuffer + szTempBuffer
+
 										bEspionageCanSeeResearch = false
 										for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
 											if (gc.getEspionageMissionInfo(iMissionLoop).isSeeResearch()):
